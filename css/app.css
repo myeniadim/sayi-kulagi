@@ -1,6 +1,7 @@
 /* Sayı Kulağı. One accent (sun yellow) with dark ink on it, so it works on light and dark alike. */
 :root {
   color-scheme: light dark;
+  color-scheme: only light dark; /* "only": the browser must not darken our colours by itself (the fox lost his eyes) */
   --bg: #ffffff; --soft: #f1f4f8; --line: #dbe2ea; --edge: #c5cfda;
   --ink: #1f2a37; --dim: #566475;
   --sun: #ffc83d; --sun-edge: #d99a00; --on-sun: #2a2205; --sun-soft: #fff3d1;
@@ -18,7 +19,7 @@
   :root {
     --bg: #141b24; --soft: #202b37; --line: #34414f; --edge: #0b1016;
     --ink: #eef2f6; --dim: #a9b6c4;
-    --sun-soft: #3a321a;
+    --sun-soft: #3a321a; --ring: #6b5d2e;
     --good: #6fd9a4; --good-bg: #17382a; --good-edge: #0b1016;
     --bad: #ff9d92; --bad-bg: #44231f;
   }
@@ -107,7 +108,7 @@ button:disabled { cursor: default; }
 .node.flag { background: var(--soft); box-shadow: inset 0 0 0 3px var(--line), 0 0 0 5px var(--bg); color: var(--dim); font-size: .95rem; }
 .path.extra > li::before { display: none; }
 .path .next > .unit { background: var(--sun-soft); margin: 0 -.45rem; padding: 0 .45rem; width: calc(100% + .9rem); }
-.path .next > .unit .node { background: radial-gradient(closest-side, var(--bg) 79%, transparent 80%), conic-gradient(var(--sun) var(--p, 0%), var(--edge) 0); box-shadow: none; }
+.path .next > .unit .node { background: radial-gradient(closest-side, var(--bg) 79%, transparent 80%), conic-gradient(var(--sun) var(--p, 0%), var(--ring, var(--edge)) 0); box-shadow: none; }
 .unit .stars, .unit .chev { padding-right: .2rem; }
 .path .dim > .unit .name, .path .dim > .unit .node b { opacity: .62; }
 .chev { color: var(--dim); font-size: .85rem; }
