@@ -25,6 +25,17 @@ window.addEventListener('online', () => sync.sync());
 setInterval(() => { if (atHome() && !document.hidden) sync.sync(); }, 30000); // both devices open side by side
 installUnlock();
 
+// ---- some phone browsers still report more height than they show: then use what is really visible.
+const app = document.getElementById('app');
+function fitHeight() {
+  app.style.height = '';
+  if ((window.visualViewport?.scale ?? 1) > 1.01) return; // zoomed in by hand
+  if (app.offsetHeight > innerHeight + 1) app.style.height = `${innerHeight}px`;
+}
+for (const t of ['resize', 'orientationchange', 'pageshow']) window.addEventListener(t, fitHeight);
+window.visualViewport?.addEventListener('resize', fitHeight);
+fitHeight();
+
 // ---- navigation: Home is the base entry, everything else one entry above it, so Android "back" returns to Home.
 function enter() { if (!history.state?.inner) history.pushState({ inner: true }, ''); }
 function home() { if (history.state?.inner) history.back(); else renderHome(); }

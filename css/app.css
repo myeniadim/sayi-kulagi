@@ -50,7 +50,8 @@ button:disabled { cursor: default; }
 .boot { padding: 40vh 0 0; text-align: center; color: var(--dim); }
 .text { color: var(--dim); max-width: 34em; }
 
-#app { height: 100vh; height: 100dvh; overflow: hidden auto; }
+/* Not 100vh: older browsers count the space under the address bar too, and the bottom button ends up below the edge. */
+#app { height: 100%; height: 100dvh; overflow: hidden auto; }
 .screen {
   min-height: 100%; max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column;
   padding: max(.5rem, env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right)) max(.9rem, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
@@ -134,8 +135,9 @@ button:disabled { cursor: default; }
 /* Card */
 .card .body { flex: 1; display: flex; flex-direction: column; gap: .8rem; padding: .7rem 0 1rem; }
 .card .text { color: var(--ink); font-size: 1.05rem; }
-.screen.card { padding-bottom: 0; }
-.card .foot { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 4px max(.9rem, env(safe-area-inset-bottom)); margin: 0 -4px; border-top: 2px solid var(--soft); z-index: 1; }
+/* The main button never leaves the screen: the content scrolls behind it. */
+.screen.card, .screen.result, .screen.welcome { padding-bottom: 0; }
+.card .foot, .result .foot, .welcome .foot { position: sticky; bottom: 0; background: var(--bg); padding: .6rem 4px max(.9rem, env(safe-area-inset-bottom)); margin: 0 -4px; border-top: 2px solid var(--soft); z-index: 1; }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
 .tiles.n3:not(.wide), .tiles.n1 { grid-template-columns: 1fr; }
 .tile {
@@ -385,6 +387,14 @@ button:disabled { cursor: default; }
 .playbtn.on ~ .mascot .m-ear.r, .card:has(.tile.on) .mascot .m-ear.r { animation-name: perk-r; }
 @keyframes perk { from { transform: rotate(4deg); } to { transform: rotate(16deg) scale(1.08); } }
 @keyframes perk-r { from { transform: rotate(-4deg); } to { transform: rotate(-16deg) scale(1.08); } }
+@media (max-width: 699px) and (orientation: portrait) {
+  .result:has(.missed) .mascot.large { width: 5.2rem; height: 5.2rem; }
+  .result:has(.missed) .body { padding-top: .8rem; gap: .6rem; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .result .foot { flex-direction: row; align-items: center; }
+  .result .foot .btn { flex: 1; }
+}
 .run { font-weight: 800; color: var(--good); }
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
 .confetti i { position: absolute; top: -18px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2s cubic-bezier(.3,.1,.6,1) both; }

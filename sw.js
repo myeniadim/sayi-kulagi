@@ -1,6 +1,6 @@
 // Shell: precached per version, served cache-first. Audio: its own cache that survives app updates.
 // VERSION is a hash of the shell files. After any change to them run: node tests/e2e/stamp-sw.mjs
-const VERSION = '12fd3fab54c5';
+const VERSION = '44eb6e9f24a9';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js', 'js/writing.js', 'js/sync.js',
