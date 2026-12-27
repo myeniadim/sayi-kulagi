@@ -3,7 +3,7 @@ import { show } from './dom.js';
 import { cardScreen } from './card.js';
 import { questionScreen, releaseKeys } from './question.js';
 import { resultScreen } from './result.js';
-import { stop, preload, voiceFor } from '../audio.js';
+import { stop, preload, voiceFor, effect, warmEffects } from '../audio.js';
 import { createSession } from '../engine.js';
 import { findLesson, buildExam, buildReview } from '../content.js';
 
@@ -63,6 +63,8 @@ export function runLesson(ctx, id) {
   };
   const exit = () => { stop(); releaseKeys(); ctx.home(); };
   const accent = store.state.settings.accent;
+  const fx = (name) => { if (store.state.settings.fx) effect(name); };
+  if (store.state.settings.fx) warmEffects();
   const voice = (q) => voiceFor(accent, info.unitId, q.id);
 
   function cards() {
@@ -88,6 +90,7 @@ export function runLesson(ctx, id) {
       slow: mode === 'practice' && info.unitId !== '' && info.unitId !== 'u8' && q.n >= 13,
       coach: id === 'u5l2' && !store.state.done[id],
       sep: !/^u[1-4]$/.test(info.unitId),
+      fx,
       onplays: (n) => { plays = n; save(); },
       submit: (value) => {
         const fb = session.submit(value);
@@ -128,6 +131,7 @@ export function runLesson(ctx, id) {
       voiceOf: (w) => voiceFor(accent, info.unitId, w.id || w.n),
       home: next.act === ctx.home ? null : ctx.home,
     }), 'result');
+    if (kind === 'check' ? outcome.passed : kind !== 'exam' || outcome.correct * 2 >= outcome.total) fx('done');
   }
 
   cards();

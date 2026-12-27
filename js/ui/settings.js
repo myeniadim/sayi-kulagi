@@ -50,7 +50,7 @@ function pairing(o) {
   return box;
 }
 
-/** o: { accent, onAccent(a), link: { code, last, failed, create(), join(str), leave(), watch(f) }, onReset(), back() } */
+/** o: { accent, onAccent(a), fx, onFx(on), link: { code, last, failed, create(), join(str), leave(), watch(f) }, onReset(), back() } */
 export function settingsScreen(o) {
   const sound = h('p', { class: 'hint', role: 'status' });
   const reset = h('div', { class: 'reset' });
@@ -72,7 +72,9 @@ export function settingsScreen(o) {
           type: 'radio', name: 'accent', value: id, checked: o.accent === id,
           onchange: async () => { o.onAccent(id); if (id !== 'auto') sound.textContent = messageFor(await play('105', id)); },
         }),
-        h('span', {}, h('b', {}, name), h('small', { lang: id === 'auto' ? 'tr' : 'en' }, sub)))), sound),
+        h('span', {}, h('b', {}, name), h('small', { lang: id === 'auto' ? 'tr' : 'en' }, sub)))), sound,
+      h('label', { class: 'switch' }, h('span', {}, h('b', {}, 'Efektler'), h('small', {}, 'Doğru ve yanlışta ses, telefonda titreşim')),
+        h('input', { type: 'checkbox', role: 'switch', checked: o.fx, 'data-act': 'fx', onchange: (e) => o.onFx(e.target.checked) }), h('i', {}))),
     pairing(o.link),
     h('section', {}, h('h2', {}, 'Sıfırla'), reset));
 }

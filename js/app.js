@@ -3,7 +3,7 @@ import { show } from './ui/dom.js';
 import { homeScreen, welcomeScreen, installScreen } from './ui/home.js';
 import { settingsScreen } from './ui/settings.js';
 import { runLesson, savedSession, place } from './ui/flow.js';
-import { installUnlock, stop } from './audio.js';
+import { installUnlock, stop, effect } from './audio.js';
 import { UNITS, FAST_PATH } from './content.js';
 import { createStore } from './progress.js';
 import { createSync, readCode, showCode } from './sync.js';
@@ -92,6 +92,8 @@ function renderSettings() {
   show(settingsScreen({
     accent: store.state.settings.accent,
     onAccent: (accent) => store.setSettings({ accent }),
+    fx: store.state.settings.fx,
+    onFx: (fx) => { store.setSettings({ fx }); if (fx) effect('good'); else stop(); },
     link: {
       get code() { return sync.room && showCode(sync.room); },
       get last() { return sync.last; },

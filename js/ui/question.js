@@ -96,6 +96,7 @@ export function questionScreen(o) {
     const fb = o.submit(value);
     if (!fb) return o.proceed();
     sheet(fb, value);
+    o.fx?.(fb.correct ? 'good' : 'bad');
   }
 
   function sheet(fb, value) {

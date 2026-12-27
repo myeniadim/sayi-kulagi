@@ -1,7 +1,7 @@
 // Progress in localStorage. Works (for this visit only) when storage is blocked or broken.
 // Additions to the contract in docs/SPEC.md:
 //   .saveActive(lessonId, session)  session = object with serialize() or its JSON; lessonId may be 'exam' or 'review'
-//   .setSettings({ accent, fast })  .save()  .reset()  .persistent (false: nothing can be stored on this device)
+//   .setSettings({ accent, fast, fx })  fx = effect sounds and vibration, on by default  .save()  .reset()  .persistent (false: nothing can be stored on this device)
 //   .state.tries { checkId: n }     a check that is not passed stays open; after the second try it counts as done
 //                                   anyway (with the stars he got), so he never gets stuck before the exam
 //   .finishLesson() saves and clears .active when it belongs to this lesson
@@ -16,7 +16,7 @@ const IDS = LESSONS.map((l) => l.id);
 const TAGS = ['teen_ty', 'zero_pad', 'missing_group', 'extra_digit', 'scale', 'digit_order', 'hundred', 'other'];
 const SEEN_MAX = 200, TAG_MAX = 8, DECAY = 0.75, FORGET = 0.25;
 
-const fresh = () => ({ done: {}, examBest: null, tags: {}, seen: [], active: null, tries: {}, settings: { accent: 'auto', fast: false }, at: 0, epoch: 0 });
+const fresh = () => ({ done: {}, examBest: null, tags: {}, seen: [], active: null, tries: {}, settings: { accent: 'auto', fast: false, fx: true }, at: 0, epoch: 0 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const whole = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
 
@@ -34,6 +34,7 @@ function clean(raw) {
   if (isObject(raw.settings)) {
     if (['auto', 'uk', 'us'].includes(raw.settings.accent)) s.settings.accent = raw.settings.accent;
     s.settings.fast = raw.settings.fast === true;
+    s.settings.fx = raw.settings.fx !== false;
   }
   if (Number.isSafeInteger(raw.at) && raw.at > 0) s.at = raw.at;
   if (whole(raw.epoch, 1e6)) s.epoch = raw.epoch;

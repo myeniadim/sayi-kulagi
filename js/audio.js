@@ -94,6 +94,25 @@ export async function play(clip, voice, { slow = false, onstart } = {}) {
   return done;
 }
 
+// ---- short effects: right, wrong, lesson finished. Same <audio> element, so they never talk over a number.
+const BUZZ = { good: 35, bad: [55, 70, 55], done: [35, 60, 35, 60, 110] }; // phones only: iPads have no vibration
+const effects = new Map();
+const sfx = (name) => {
+  if (!effects.has(name)) { const p = load(`sfx/${name}.mp3`); effects.set(name, p); p.catch(() => effects.delete(name)); }
+  return effects.get(name);
+};
+export const warmEffects = () => Object.keys(BUZZ).forEach((n) => sfx(n).catch(() => {}));
+export async function effect(name) {
+  navigator.vibrate?.(BUZZ[name]);
+  stop();
+  const mine = token;
+  let src;
+  try { src = await sfx(name); } catch { return; }
+  if (mine !== token) return;
+  el.src = src;
+  el.play().catch(() => {});
+}
+
 export const messageFor = (r) => ({
   offline: 'Bu ses henüz cihaza inmedi. İnternete bağlan, sonra tekrar dokun.',
   missing: 'Bu ses açılamadı. Tekrar dokunmayı dene.',
