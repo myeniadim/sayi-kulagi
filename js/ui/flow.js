@@ -8,6 +8,7 @@ import { stop, preload, voiceFor, effect, warmEffects } from '../audio.js';
 import { createSession } from '../engine.js';
 import { findLesson, buildExam, buildReview } from '../content.js';
 import { WRITING } from '../writing.js';
+import { roundsFor, ruleFor } from '../asks.js';
 
 /** Things the store does not know: which card he was on and how often he played the current question. */
 const PLACE = 'sayi-kulagi-place';
@@ -75,7 +76,7 @@ export function runLesson(ctx, id) {
     save();
     releaseKeys();
     show(cardScreen({
-      card: info.cards[card], index: card, total: info.cards.length, exit,
+      card: info.cards[card], rounds: roundsFor(id, card, info.cards[card], { write: !!info.write }), rule: ruleFor(id, card, info.cards[card]), fx, index: card, total: info.cards.length, exit,
       // Cards name the numbers the British way, so "auto" reads them with the British voice in every unit.
       voice: accent === 'us' ? 'us' : 'uk',
       seen: !!store.state.done[id],

@@ -1,38 +1,34 @@
-// Teaching card: tap-to-hear tiles and the animated box-filling demo.
-import { h, icon, num, primary } from './dom.js';
+// Teaching card: tap-to-hear tiles, the animated box-filling demo and the little game that asks the point of the card.
+import { h, icon, num, primary, link, announce } from './dom.js';
 import { play, stop, preload, messageFor } from '../audio.js';
 import { wordChunks, groups } from '../numbers.js';
 import { boxRow, SCALE_KEYS } from './inputs.js';
 import { topBar } from './question.js';
 import { mascot } from './mascot.js';
 
-const WAIT = 6000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** o: { card, index, total, voice, seen, next(), exit() } */
+/** o: { card, rounds, rule, index, total, voice, seen, next(), exit(), fx(name) }  seen: lesson done before, so no game. */
 export function cardScreen(o) {
   const { card } = o;
   // The first card that shows boxes always demonstrates them, also when the content brings only tiles.
   const demoN = card.demo?.n ?? (o.firstBoxes && card.items.find((i) => i.big.includes('|'))?.clip);
-  const heard = new Set();
   const error = h('p', { class: 'hint', role: 'status' });
-  const go = primary('Devam', () => { stop(); o.next(); }, { 'data-act': 'next', disabled: !o.seen });
-  const open = () => { go.disabled = false; };
+  const on = () => primary('Devam', () => { stop(); o.next(); }, { 'data-act': 'next' });
+  const ready = () => primary('Sıra sende', () => { stop(); game(0); }, { 'data-act': 'ready' });
   const report = (r) => {
     error.textContent = r === 'blocked' ? 'Dinlemek için tekrar dokun.' : messageFor(r);
-    if (error.textContent) open();
+    if (r === 'offline' || r === 'missing') foot.replaceChildren(on()); // no sound, no game: never lock him in
   };
 
   const wordFor = (w) => (o.voice === 'us' ? w.replace(/ and /g, ' ') : w);
   const wide = card.items.some((i) => i.word.length > 16 || i.big.length > 9);
-  const tiles = card.items.map((item, i) => {
+  const tiles = card.items.map((item) => {
     const el = h('button', {
       type: 'button', class: 'tile', 'data-clip': item.clip,
       onclick: async () => {
         for (const t of tiles) t.classList.remove('on');
         el.classList.add('on', 'heard');
-        heard.add(i);
-        if (heard.size === card.items.length) open();
         const r = await play(item.clip, o.voice);
         if (r !== 'stopped') el.classList.remove('on');
         report(r);
@@ -47,19 +43,79 @@ export function cardScreen(o) {
     return el;
   });
 
+  const body = h('div', { class: 'body' }), foot = h('div', { class: 'foot' });
   const el = h('main', { class: 'screen card' },
     topBar({ index: o.index, total: o.total, onExit: () => { stop(); o.exit(); }, label: 'Kartlar' }),
-    h('div', { class: 'body' },
+    body,
+    foot);
+  function look() {
+    body.replaceChildren(...[
       h('div', { class: 'cardhead' }, h('h1', {}, card.title), mascot('hear', 'small')),
       h('p', { class: 'text' }, card.text),
       demoN ? demo(demoN, o.voice, report) : null,
       h('div', { class: `tiles${wide ? ' wide' : ''} n${card.items.length}` }, tiles),
-      error),
-    h('div', { class: 'foot' }, go));
-  setTimeout(open, WAIT);
+      error].filter(Boolean));
+    foot.replaceChildren(o.seen || !o.rounds.length ? on() : ready());
+  }
+
+  /** Round k: he hears it and picks. A miss shows the point of the card at the very moment he needs it. */
+  function game(k) {
+    const { clip, right, names, options } = o.rounds[k], last = k === o.rounds.length - 1;
+    const rule = h('p', { class: 'rule', role: 'status' });
+    const speak = async () => {
+      btn.classList.add('on');
+      const r = await play(clip, o.voice);
+      if (r === 'stopped') return;
+      btn.classList.remove('on');
+      report(r);
+      if (r === 'hidden') error.textContent = 'Dinlemek için hoparlöre dokun.';
+    };
+    const btn = h('button', { type: 'button', class: 'playbtn', 'aria-label': 'Tekrar dinle', 'data-act': 'play', onclick: speak }, icon('speaker'));
+    const fox = h('div', { class: 'plays' }, btn, mascot('hear', 'beside'));
+    let over = false;
+    const picks = options.map((t) => {
+      const b = h('button', { type: 'button', class: 'choice', 'data-opt': t, onclick: () => {
+        if (over) return;
+        if (t !== right) {
+          b.classList.add('wrong'); b.disabled = true;
+          rule.textContent = whole(names ? `O ${wordFor(names[t])}: ${t}. Tekrar dinle.` : o.rule);
+          rule.scrollIntoView({ block: 'nearest' });
+          o.fx?.('bad');
+          announce(`Olmadı. ${rule.textContent}`);
+          setTimeout(() => { if (!over && b.isConnected) speak(); }, 650);
+          return;
+        }
+        over = true;
+        b.classList.add('right');
+        for (const x of picks) x.disabled = true;
+        if (names) b.append(h('small', {}, wordFor(names[t])));
+        btn.classList.remove('on');
+        o.fx?.(last ? 'good2' : 'good');
+        announce('Doğru');
+        if (!last) { setTimeout(() => { if (b.isConnected) game(k + 1); }, 1000); return; }
+        fox.querySelector('.mascot').replaceWith(mascot('party', 'beside'));
+        rule.textContent = whole(o.rule);
+        rule.classList.add('won');
+        foot.replaceChildren(on());
+        rule.scrollIntoView({ block: 'nearest' });
+      } }, parts(t));
+      return b;
+    });
+    const size = Math.max(...options.map((t) => t.length)), long = size > 9;
+    error.textContent = '';
+    body.replaceChildren(h('h1', { class: 'ask' }, 'Duyduğun hangisi?'), fox,
+      h('div', { class: `choices${long ? ' long' : ''}${size > 20 ? ' sentences' : ''}`, role: 'group', 'aria-label': 'Seçenekler' }, picks), rule, error);
+    foot.replaceChildren(link('Karta dön', () => { stop(); look(); }, { 'data-act': 'look' }));
+    if (o.rounds[k + 1]) preload(o.rounds[k + 1].clip, o.voice);
+    speak();
+  }
+  look();
   return el;
 }
 
+const whole = (t) => t.replace(/-/g, '\u2011'); // "forty-five" and "-ty" stay on one line
+/** '4 | 005' with drawn walls between the boxes. */
+const parts = (t) => h('span', { class: 'parts' }, t.split('|').map((p, k) => [k ? h('i', { class: 'wall' }) : null, whole(p.trim()).replace(/ (?=\d)/g, '\u202f')]));
 const beatLabel = (b) => (b.length === 1 ? 'Tek vurgu' : b.startsWith('●') ? 'Vurgu başta' : 'Vurgu sonda'); // also ○○● and ●○○
 
 /** Fills the boxes in step with the slow clip. Chunk times are estimated from the length of the words. */

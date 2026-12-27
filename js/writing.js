@@ -24,12 +24,12 @@ const VALUE = Object.fromEntries([...Array(20).keys(), 20, 30, 40, 50, 60, 70, 8
 export const tokens = (n, and = true) => toWords(n, { and }).split(' ');
 
 const int = (rng, n) => Math.min(n - 1, Math.floor(rng() * n));
-function shuffle(rng, list) {
+export function shuffle(rng, list) {
   const a = [...list];
   for (let i = a.length - 1; i > 0; i--) { const j = int(rng, i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-const some = (rng, list, k) => shuffle(rng, list).slice(0, k);
+export const some = (rng, list, k) => shuffle(rng, list).slice(0, k);
 
 /** At most 12 tiles: two rows of six on the smallest phone. */
 function lettersFor(rng, word) {
