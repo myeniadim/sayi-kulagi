@@ -1,6 +1,6 @@
-// One lesson, check, exam or review: cards -> questions -> result, saved at every step.
+// One lesson, check, exam or review: new words -> questions -> result, saved at every step.
 import { show } from './dom.js';
-import { cardScreen } from './card.js';
+import { meetScreen } from './meet.js';
 import { questionScreen, releaseKeys } from './question.js';
 import { resultScreen } from './result.js';
 import { confetti } from './mascot.js';
@@ -8,9 +8,9 @@ import { stop, preload, voiceFor, effect, warmEffects } from '../audio.js';
 import { createSession } from '../engine.js';
 import { findLesson, buildExam, buildReview } from '../content.js';
 import { WRITING } from '../writing.js';
-import { roundsFor, ruleFor } from '../asks.js';
+import { meetsFor, withGuide } from '../guide.js';
 
-/** Things the store does not know: which card he was on and how often he played the current question. */
+/** Things the store does not know: which group of new words he was on and how often he played the current question. */
 const PLACE = 'sayi-kulagi-place';
 export const place = {
   get() { try { return JSON.parse(localStorage.getItem(PLACE)) || {}; } catch { return {}; } },
@@ -18,10 +18,10 @@ export const place = {
   clear() { try { localStorage.removeItem(PLACE); } catch { /* private mode */ } },
 };
 
-/** { id, kind, title, unitId, cards } for a lesson id, 'exam' or 'review'. */
+/** { id, kind, title, unitId } for a lesson id, 'exam' or 'review'. */
 export function describe(id) {
-  if (id === 'exam') return { id, kind: 'exam', title: 'Sınav provası', unitId: '', cards: [] };
-  if (id === 'review') return { id, kind: 'review', title: 'Tekrar', unitId: '', cards: [] };
+  if (id === 'exam') return { id, kind: 'exam', title: 'Sınav provası', unitId: '' };
+  if (id === 'review') return { id, kind: 'review', title: 'Tekrar', unitId: '' };
   return findLesson(id);
 }
 const modeOf = (kind) => (kind === 'check' || kind === 'exam' ? kind : 'practice');
@@ -43,6 +43,8 @@ export function runLesson(ctx, id) {
   const info = describe(id);
   const mode = modeOf(info.kind);
   const saved = savedSession(store);
+  const fresh = !store.state.done[id]; // help only until the lesson is done once
+  const meets = fresh ? meetsFor(id) : [];
   let session, card, plays = 0, run = 0; // run: right answers in a row, only for fun
   // Opening another lesson must not throw away an unfinished one before he answers something here.
   let held = false;
@@ -50,11 +52,11 @@ export function runLesson(ctx, id) {
   if (saved && saved.info.id === id) {
     session = saved.session;
     const p = place.get();
-    card = p.id === id ? p.card ?? info.cards.length : session.index > 0 ? info.cards.length : 0;
+    card = session.index > 0 ? meets.length : p.id === id ? p.card ?? 0 : 0;
     if (p.id === id && p.q === key(session)) plays = p.plays || 0;
   } else {
     const { tags, seen } = store.state;
-    const questions = id === 'exam' ? buildExam(Math.random) : id === 'review' ? buildReview(Math.random, tags, seen) : info.build(Math.random, tags);
+    const questions = id === 'exam' ? buildExam(Math.random) : id === 'review' ? buildReview(Math.random, tags, seen) : fresh ? withGuide(id, info.build(Math.random, tags)) : info.build(Math.random, tags);
     session = createSession(questions, { mode });
     card = 0;
     held = !!saved && saved.session.index > 0;
@@ -71,19 +73,16 @@ export function runLesson(ctx, id) {
   // Writing teaches the British "and", so "auto" stays British there.
   const voice = (q) => (info.write && accent !== 'us' ? 'uk' : voiceFor(accent, info.unitId, q.id));
 
-  function cards() {
-    if (card >= info.cards.length) return ask();
+  function meet() {
+    if (card >= meets.length) return ask();
     save();
     releaseKeys();
-    show(cardScreen({
-      card: info.cards[card], rounds: roundsFor(id, card, info.cards[card], { write: !!info.write }), rule: ruleFor(id, card, info.cards[card]), fx, index: card, total: info.cards.length, exit,
-      // Cards name the numbers the British way, so "auto" reads them with the British voice in every unit.
+    show(meetScreen({
+      items: meets[card], total: session.total, exit,
       voice: accent === 'us' ? 'us' : 'uk',
-      seen: !!store.state.done[id],
-      firstBoxes: id === 'u5l2',
-      next: () => { card++; cards(); },
-    }), 'card');
-    if (card === info.cards.length - 1) preload(session.current.clip, voice(session.current));
+      next: () => { card++; meet(); },
+    }), 'meet');
+    if (card === meets.length - 1) preload(session.current.clip, voice(session.current));
   }
 
   function ask() {
@@ -92,7 +91,7 @@ export function runLesson(ctx, id) {
     show(questionScreen({
       q, mode, plays, exit, voice: voice(q), index: session.index, total: session.total, part: session.progress,
       slow: mode === 'practice' && info.unitId !== '' && info.unitId !== 'u8' && q.n >= 13,
-      coach: id === 'u5l2' && !store.state.done[id],
+      coach: id === 'u5l2' && fresh,
       sep: !/^u[1-4]$/.test(info.unitId),
       fx,
       streak: (fb) => (run = fb.correct ? run + 1 : 0),
@@ -144,6 +143,6 @@ export function runLesson(ctx, id) {
     if (kind === 'check' ? outcome.passed : outcome.correct >= outcome.total * 0.8) confetti(perfect ? 110 : 44, perfect ? 1500 : 450);
   }
 
-  cards();
+  meet();
 }
 const key = (session) => (session.current ? `${session.current.id}@${session.index}` : '');

@@ -313,6 +313,7 @@ export function createSession(questions, { mode, saved } = {}) {
         s.first.push({ id: q.id, n: q.n, ...(q.word ? { word: q.word } : {}), clip: q.clip, given, tag: why.tag, tags: q.tags || [], correct });
         if (!correct && s.mode === 'practice') {
           const again = { ...q, retry: true, ...(q.options ? { options: [...q.options].reverse() } : {}) };
+          delete again.guide; // the second try is without help
           s.queue.splice(Math.min(s.queue.length, s.index + RETRY_DISTANCE), 0, again);
           feedback.requeued = true;
         }

@@ -1,4 +1,4 @@
-// Lessons, cards and question builders. Pure data and functions, no DOM.
+// Lessons and question builders. How a lesson starts is in guide.js. Pure data and functions, no DOM.
 // Additions to the contract in docs/SPEC.md:
 //   tagsOf(n)          -> tags of the traps inside a number (same names as diagnose() in engine.js)
 //   hasClip(clip)      -> true when an audio clip exists for this key
@@ -204,94 +204,6 @@ function builder(id, parts, types, { order, options } = {}) {
   };
 }
 
-// ---------------------------------------------------------------- cards
-
-const TR1 = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
-const TR10 = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
-function turkish(n) {
-  if (!n) return TR1[0];
-  return groups(n).map((v, i) => {
-    if (!v) return '';
-    const h = Math.floor(v / 100), t = Math.floor(v / 10) % 10, o = v % 10;
-    const w = [h > 1 ? TR1[h] : '', h ? 'yüz' : '', TR10[t], o ? TR1[o] : ''].filter(Boolean).join(' ');
-    return i === 2 ? (v === 1 ? 'bin' : `${w} bin`) : [w, ['milyar', 'milyon', '', ''][i]].filter(Boolean).join(' ');
-  }).filter(Boolean).join(' ');
-}
-const BEAT = { 12: '●', 17: '○○●', 70: '●○○' };
-const beatOf = (n) => BEAT[n] || (n < 20 ? '○●' : '●○');
-/** Tile for a number; `boxes` shows the groups as boxes: 4 | 005 | 020. */
-const tile = (n, extra) => {
-  const tr = turkish(n);
-  return { clip: String(n), big: format(n), word: toWords(n), ...(tr.length <= 32 ? { tr } : {}), ...extra };
-};
-const tiles = (...ns) => ns.map((n) => tile(n));
-const beats = (...ns) => ns.map((n) => tile(n, { beat: beatOf(n) }));
-const boxed = (...ns) => ns.map((n) => tile(n, { big: format(n, ' | ') }));
-const wordTile = (clip, big, tr) => ({ clip, big, word: WORDS[clip], tr });
-
-const CARDS = {
-  u1l1: [
-    { title: 'İlk sayılar', text: 'Kutulara dokun ve dinle. İstediğin kadar tekrar dinleyebilirsin.', items: tiles(0, 1, 2, 3) },
-    { title: 'Dörtten yediye', text: 'Şimdi bunları dinle. four ve five biraz benzer, dikkat et.', items: tiles(4, 5, 6, 7) },
-  ],
-  u1l2: [
-    { title: 'Sekiz, dokuz, on', text: 'Dokun ve dinle. Sonra sen de yüksek sesle söyle.', items: tiles(8, 9, 10) },
-    { title: 'On bir ve on iki', text: 'seven ile eleven benzer. two ile twelve de benzer. Farkı dinle.', items: tiles(7, 11, 2, 12) },
-  ],
-  u2l1: [
-    { title: '-teen mi, -ty mi?', text: '-teen uzun biter, sonu güçlüdür. -ty kısa biter, başı güçlüdür.', items: beats(13, 30, 14, 40) },
-    { title: 'Bunlar da karışır', text: 'twelve ile twenty, fifteen ile fifty kolay karışır. Sırayla dinle.', items: beats(12, 20, 15, 50) },
-  ],
-  u2l2: [
-    { title: '16 – 60 ve 17 – 70', text: 'Sonda uzun “tiin” duyarsan -teen. Kısa “ti” duyarsan -ty.', items: beats(16, 60, 17, 70) },
-    { title: '18 – 80 ve 19 – 90', text: 'Bazı seslerde -ty, “di” gibi duyulur. Yine kısadır, şaşırma.', items: beats(18, 80, 19, 90) },
-  ],
-  u3l1: [
-    { title: 'Tıpkı Türkçe gibi', text: 'Önce onluğu, sonra birliği duyarsın. Duyduğun sırayla yaz.', items: tiles(21, 34, 58, 99) },
-    { title: 'Sırayı karıştırma', text: 'İlk duyduğun rakamı sola yaz. forty-seven 47, seventy-four 74 olur.', items: tiles(47, 74, 26, 62) },
-  ],
-  u4l1: [
-    { title: 'hundred = yüz', text: 'a hundred ve one hundred aynı sayıdır: 100. three hundred ise 300.',
-      items: [wordTile('w-a-hundred', '100', 'yüz'), ...tiles(100, 300, 700)] },
-    { title: 'and bir rakam değil', text: 'Bazı sesler hundred sonrası and der. Onu yazma, dinlemeye devam et.',
-      items: [wordTile('w-and', 'and', 've (yazılmaz)'), ...tiles(245, 618, 950)] },
-  ],
-  u4l2: [
-    { title: 'Ortadaki gizli sıfır', text: 'hundred yüz demek. Sonra tek rakam duyarsan ortaya 0 yaz: 105.', items: tiles(105, 408, 702, 909) },
-    { title: '105 mi, 150 mi?', text: 'Son kelimeyi iyi dinle. five duyarsan 105, fifty duyarsan 150.', items: tiles(105, 150, 304, 340) },
-  ],
-  u5l1: [
-    { title: 'Üç büyük kelime', text: 'thousand bin, million milyon, billion milyar demek. Üçünü de dinle.',
-      items: [wordTile('w-thousand', format(1e3), 'bin'), wordTile('w-million', format(1e6), 'milyon'), wordTile('w-billion', format(1e9), 'milyar')] },
-    { title: 'Dikkat: billion = milyar', text: 'billion, milyon değil milyar demektir. million 6 sıfırlı, billion 9 sıfırlıdır.', items: tiles(1e3, 1e6, 1e9) },
-    { title: 'Önce sayı, sonra kelime', text: 'five thousand: önce 5, sonra bin. Arkasına üç sıfır gelir: 5 000.'.replace('5 000', format(5000)), items: tiles(5000, 250000, 7000000, 36000000000) },
-  ],
-  u5l2: [
-    { title: 'Kutulara yazma', text: 'Sayıyı yaz, duyduğun kelimeye bas. Ses bittiyse kalan kutulara 000 yaz.', items: boxed(24000, 7000000, 3000000000) },
-    { title: 'Virgül, nokta, boşluk', text: 'İngilizcede 3,452 yazılır. Türkçede 3.452 ya da 3 452. Hepsi aynı sayı.'.replace('3 452', format(3452)), items: tiles(3452, 12000) },
-  ],
-  u6l1: [
-    { title: 'Üçlü kutu', text: 'Duyduğun sayıyı yaz. thousand duyunca thousand tuşuna bas, kutu kapanır.', items: boxed(4250, 38612), demo: { n: 3452 } },
-    { title: 'Her kutuda 3 rakam', text: 'İlk kutu kısa olabilir. Sonraki her kutuda tam 3 rakam olur.', items: boxed(3452, 64128, 512940) },
-  ],
-  u6l2: [
-    { title: 'Dört kutu', text: 'Kutular sırayla: milyar, milyon, bin ve son kutu. Dinle ve izle.', items: boxed(2345678, 3452817906), demo: { n: 3452817906 } },
-    { title: 'Kutusuz yazma', text: 'Şimdi kutu yok. Kutuları aklında tut, rakamları soldan sağa yaz.', items: tiles(42156, 5124389) },
-  ],
-  u7l1: [
-    { title: 'Eksik kutuya sıfır', text: 'million sonrası five thousand duydun. Bin kutusuna 5 değil, 005 yaz.', items: boxed(4005020, 2045008, 6007), demo: { n: 4005020 } },
-    { title: 'Kaç sıfır gerekir?', text: 'İlk kutu hariç: tek rakam varsa başına 00, iki rakam varsa 0 koy.', items: boxed(6007, 3042009) },
-  ],
-  u7l2: [
-    { title: 'Duymadığın kutu: 000', text: 'five million twenty: thousand yok. Bin kutusuna 000 yaz, atlama.', items: boxed(5000020, 2000000400), demo: { n: 5000020 } },
-    { title: 'Ses erken biterse', text: 'Ses thousand veya million ile bitti mi? Kalan kutulara 000 yaz.', items: boxed(7003000, 4000005000, 8000000) },
-  ],
-  u8l1: [
-    { title: 'Sınav planı', text: 'İlk dinlemede yaz. İkinci dinlemede sıfırları ve -teen, -ty sesini kontrol et.', items: tiles(15040080, 2007019, 13000050) },
-    { title: 'Sakin ol', text: 'Bir yeri kaçırırsan sorun değil. Yazmaya devam et, ikinci dinlemede tamamla.', items: tiles(4050012, 9000000014) },
-  ],
-};
-
 // ---------------------------------------------------------------- lessons
 
 const inPairs = (pairsOnly) => (rng, n, i) => (i < pairsOnly ? [n, teenTwin(n)] : twinSquare(rng, n));
@@ -339,7 +251,7 @@ export const UNITS = UNIT_TITLES.map((title, u) => {
   return {
     id: unitId, title,
     lessons: LESSONS.filter(([id]) => id.startsWith(unitId)).map(([id, name, parts, types, opts]) => ({
-      id, unitId, title: name, kind: id.endsWith('c') ? 'check' : 'practice', cards: CARDS[id] || [],
+      id, unitId, title: name, kind: id.endsWith('c') ? 'check' : 'practice',
       build: builder(id, parts, types, { ...opts, ...(BY_SIZE.has(id) ? { order: 'size' } : {}) }),
     })),
   };

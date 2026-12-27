@@ -1,5 +1,6 @@
 // Answer inputs. Each returns { answer, pad, ready(), value(), key(k) -> bool, nudge?() } and calls onchange().
 import { h, icon, num, announce } from './dom.js';
+import { format } from '../numbers.js';
 
 /** Fires on pointerdown so that quick, overlapping taps of a child are never lost; keyboard users still get click. */
 function tap(el, fn) {
@@ -27,7 +28,7 @@ function wobble(el) {
   el.classList.add('wobble');
 }
 
-export function choiceInput(q, onchange) {
+export function choiceInput(q, onchange, { voice } = {}) {
   let picked = null;
   const buttons = q.options.map((n) => h('button', {
     type: 'button', class: 'choice', 'aria-pressed': 'false', 'data-n': n,
@@ -36,13 +37,15 @@ export function choiceInput(q, onchange) {
       buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(q.options[i] === n)));
       onchange();
     },
-  }, num(n)));
+  }, num(n), q.guide?.pair ? h('small', { lang: 'en' }, q.guide.pair[n].replace(/^and /, voice === 'us' ? '' : 'and ').replace(/-/g, '\u2011')) : null));
   const long = Math.max(...q.options) >= 1e6;
   return {
     answer: null,
     pad: h('div', { class: `choices${long ? ' long' : ''}${q.options.length === 2 ? ' two' : ''}`, role: 'group', 'aria-label': 'Seçenekler' }, buttons),
     ready: () => picked !== null,
     value: () => picked,
+    /** Lights up the option that is being said. */
+    mark: (n) => buttons.forEach((b, i) => b.classList.toggle('saying', q.options[i] === n)),
     key(k) {
       const i = Number(k) - 1;
       if (!buttons[i]) return false;
@@ -55,6 +58,7 @@ export function choiceInput(q, onchange) {
 /** Letters or whole words to put in order. The tapped tile stays in its place, greyed out, so nothing jumps around. */
 export function orderInput(q, onchange) {
   const words = q.type === 'build', items = words ? q.chips : q.letters;
+  const ghost = q.guide?.ghost; // the answer in faint letters, he writes over it
   const used = [];
   const out = h('div', { class: `typed order${words ? ' words' : ''}`, role: 'textbox', 'aria-readonly': 'true', 'aria-label': 'Yazdığın', lang: 'en' });
   const add = (i) => { if (!used.includes(i)) { used.push(i); paint(); } };
@@ -63,7 +67,8 @@ export function orderInput(q, onchange) {
   const del = key(icon('back'), back, { class: 'soft del', 'aria-label': 'Sil', 'data-key': 'back' });
   function paint() {
     const picked = used.map((i) => items[i]);
-    out.replaceChildren(h('span', {}, words ? picked.map((w) => [h('span', { class: 'w' }, w), ' ']) : picked.join('')), h('i', { class: 'caret' }));
+    out.replaceChildren(h('span', {}, words ? picked.map((w) => [h('span', { class: 'w' }, w), ' ']) : picked.join('')), h('i', { class: 'caret' }),
+      ghost ? h('span', { class: 'ghost', 'aria-hidden': 'true' }, words ? ghost.slice(used.length).map((w) => [h('span', { class: 'w' }, w), ' ']) : ghost.slice(used.length)) : '');
     out.dataset.value = picked.join(words ? ' ' : '');
     tiles.forEach((el, i) => el.setAttribute('aria-disabled', String(used.includes(i))));
     onchange();
@@ -122,7 +127,7 @@ export const SCALE_KEYS = ['billion', 'million', 'thousand'];
 export const SCALE_TR = ['milyar', 'milyon', 'bin'];
 export const BOX_HINT = 'Bu kutuda 3 rakam olmalı.';
 
-/** The row of three labelled slots and the open box. Shared by the question and the card demo. */
+/** The row of three labelled slots and the open box. */
 export function boxRow(onselect) {
   const cells = [0, 1, 2, 3].map((i) => {
     const val = h('span', { class: 'val' });
@@ -149,7 +154,47 @@ export function boxRow(onselect) {
   };
 }
 
+/** Guided: every box is given but one. He only writes that one, so there are no scale keys yet. */
+function oneBoxInput(q, onchange, hint) {
+  const at = q.guide.fill, parts = format(q.n, ' ').split(' ');
+  const slots = [...Array(4 - parts.length).fill(''), ...parts];
+  slots[at] = '';
+  let again = false; // after a nudge the next digit starts over
+  const row = boxRow(null);
+  row.cells.forEach(({ el }, i) => el.classList.toggle('given', i !== at));
+  row.cells[at].val.dataset.ghost = q.guide.ghost ? q.guide.ghost.padEnd(3, '_') : '';
+  const paint = () => { row.paint(slots, at); row.cells[at].el.classList.toggle('empty', !slots[at]); onchange(); };
+  const digit = (d) => {
+    hint('');
+    if (again) { slots[at] = ''; again = false; }
+    if (slots[at].length >= 3) { hint('Bir kutuya en fazla 3 rakam sığar.'); return wobble(row.cells[at].el); }
+    slots[at] += d;
+    paint();
+  };
+  const back = () => { hint(''); again = false; slots[at] = slots[at].slice(0, -1); paint(); };
+  paint();
+  return {
+    answer: row.el, pad: h('div', { class: 'pad' }, digits(digit, back)),
+    ready: () => slots[at] !== '',
+    value: () => [...slots],
+    nudge() { // too short: say why, he writes it again
+      if (slots[at].length === 3) return false;
+      again = true;
+      hint(q.guide.fix);
+      wobble(row.cells[at].el);
+      return true;
+    },
+    key(k) {
+      if (/^\d$/.test(k)) digit(k);
+      else if (k === 'Backspace') back();
+      else return false;
+      return true;
+    },
+  };
+}
+
 export function boxesInput(q, onchange, hint, { coach = false } = {}) {
+  if (q.guide?.fill !== undefined) return oneBoxInput(q, onchange, hint);
   const slots = ['', '', '', '']; // milyar, milyon, bin, open box (what is left there = ones)
   let sel = 3;
   let fresh = false; // a box opened for editing: the first digit replaces the old content

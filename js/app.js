@@ -56,9 +56,7 @@ function hero() {
   const saved = savedSession(store);
   if (saved) {
     const { info, session } = saved;
-    const p = place.get();
-    const onCard = p.id === info.id && p.card < info.cards.length;
-    const where = onCard ? `kart ${p.card + 1}/${info.cards.length}` : `${session.index + 1}/${session.total}`;
+    const where = `${session.index + 1}/${session.total}`;
     return { id: info.id, where, title: 'Devam et', sub: `${info.unitId || info.write ? nameOf(info) : info.title} · ${where}`, act: () => ctx.open(info.id) };
   }
   const l = store.nextLesson();

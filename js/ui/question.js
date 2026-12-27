@@ -20,6 +20,7 @@ export function topBar({ index, total, part = total ? index / total : 0, onExit,
     h('span', { class: 'count' }, `${Math.min(index + 1, total)}/${total}`));
 }
 
+const whole = (t) => t.replace(/-/g, '\u2011'); // "-teen" stays on one line
 const PRAISE = ['Doğru!', 'Harika!', 'Süper!', 'Kulağın çok iyi!', 'Aynen öyle!', 'Bravo!'];
 const PROMPT = { choice: 'Dinle ve doğru sayıyı seç', boxes: 'Dinlerken kutulara yaz', type: 'Dinle ve sayıyı yaz', spell: 'Harfleri sırayla seç', build: 'Kelimeleri sırayla seç' };
 
@@ -34,11 +35,13 @@ export function questionScreen(o) {
   let busy = false;
   let seq = 0;
   let built = false;
+  const g = q.guide; // the help of a first question, see guide.js
+  let compare = !!g?.pair; // both options are still to be heard; until then there is nothing to answer
 
-  const hintEl = h('p', { class: 'hint', role: 'status' }, PROMPT[q.type]);
-  const hint = (t) => { hintEl.textContent = t || PROMPT[q.type]; hintEl.classList.toggle('strong', !!t); };
+  const hintEl = h('p', { class: 'hint', role: 'status' }, g?.say || PROMPT[q.type]);
+  const hint = (t) => { hintEl.textContent = t || (g?.pair && !compare ? 'Şimdi hangisini duydun?' : g?.say) || PROMPT[q.type]; hintEl.classList.toggle('strong', !!t); };
 
-  const input = q.type === 'choice' ? choiceInput(q, () => refresh())
+  const input = q.type === 'choice' ? choiceInput(q, () => refresh(), { voice: o.voice })
     : q.type === 'boxes' ? boxesInput(q, () => refresh(), hint, { coach: o.coach })
       : isWriting(q) ? orderInput(q, () => refresh())
         : typeInput(q, () => refresh(), { sep: o.sep });
@@ -50,7 +53,7 @@ export function questionScreen(o) {
 
   function refresh() {
     if (!built) return; // inputs report their first state while the screen is still being put together
-    go.disabled = !input.ready();
+    go.disabled = compare || !input.ready();
     if (left) {
       const n = Math.max(0, MAX_PLAYS - plays);
       left.textContent = n ? `${n} dinleme hakkın var` : 'Dinleme hakkın bitti';
@@ -73,8 +76,24 @@ export function questionScreen(o) {
       },
     });
     busy = true;
+    input.mark?.(null);
     playBtn.classList.add('on');
-    let r = await run(slow);
+    let r = 'ended';
+    if (compare && !slow) {
+      for (const n of q.options) {
+        input.mark(n);
+        r = await play(String(n), o.voice, { onstart: () => { playBtn.classList.remove('pulse'); hint(''); } });
+        if (!current()) return;
+        if (r !== 'ended') break;
+        await new Promise((x) => setTimeout(x, 350));
+        if (!current()) return;
+      }
+      input.mark(null);
+      if (r === 'ended') await new Promise((x) => setTimeout(x, 450));
+      if (!current()) return;
+    }
+    if (r !== 'blocked' && r !== 'hidden') { compare = false; refresh(); } // without sound he is not locked in either
+    if (r === 'ended') r = await run(slow);
     if (slow && current() && ['ended', 'missing', 'offline'].includes(r)) {
       // Slow is only a hint: the normal clip always follows, because the exam has no pauses.
       await new Promise((x) => setTimeout(x, 350));
@@ -116,13 +135,13 @@ export function questionScreen(o) {
         h('strong', { class: 'big', 'data-truth': q.n, lang: q.word ? 'en' : null }, q.word || num(q.n)),
         q.word ? h('span', { class: 'said' }, num(q.n)) : h('span', { class: 'said', lang: 'en' }, wordChunks(q.n, { and: o.voice === 'uk' }).map((c) => h('span', {}, c + ' ')))),
       fb.correct ? null : h('div', { class: 'yours' }, h('span', { class: 'lab' }, 'Seninki'), yours(q, value)),
-      fb.correct || !fb.tip ? null : h('p', { class: 'tip' }, fb.tip),
+      fb.correct ? (g?.won ? h('p', { class: 'tip' }, whole(g.won)) : null) : fb.tip ? h('p', { class: 'tip' }, fb.tip) : null,
       fb.requeued ? h('p', { class: 'soon' }, 'Bu sayı birazdan tekrar gelecek.') : null,
       h('div', { class: 'row' }, again, next));
     screen.append(box);
     screen.classList.add('answered');
     for (const part of screen.querySelectorAll(':scope > .stage, :scope > .side')) part.inert = true;
-    announce(fb.correct ? 'Doğru' : `Olmadı. Doğrusu ${q.word || q.n}. ${fb.tip || ''}`);
+    announce(fb.correct ? `Doğru. ${g?.won || ''}` : `Olmadı. Doğrusu ${q.word || q.n}. ${fb.tip || ''}`);
     next.focus({ preventScroll: true });
   }
 
@@ -143,6 +162,7 @@ export function questionScreen(o) {
 
   built = true;
   refresh();
+  if (g?.pair) for (const n of q.options) preload(String(n), o.voice);
   if (o.next) preload(o.next.clip, o.nextVoice);
   if (o.slow) preload(q.clip, o.voice, true);
   // Autoplay once. When he comes back to a limited question that already started, he decides himself.
