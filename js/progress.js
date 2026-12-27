@@ -5,6 +5,8 @@
 //   .state.tries { checkId: n }     a check that is not passed stays open; after the second try it counts as done
 //                                   anyway (with the stars he got), so he never gets stuck before the exam
 //   .finishLesson() saves and clears .active when it belongs to this lesson
+//   .state.at, .state.epoch         time of the last change; number of resets (the higher one wins when merging)
+//   .snapshot() .normal(raw) .merge(raw, { joining }) .onchange    for js/sync.js
 //   .importCode() result also has { added: number of newly done lessons }
 import { UNITS, FAST_PATH } from './content.js';
 
@@ -14,7 +16,7 @@ const IDS = LESSONS.map((l) => l.id);
 const TAGS = ['teen_ty', 'zero_pad', 'missing_group', 'extra_digit', 'scale', 'digit_order', 'hundred', 'other'];
 const SEEN_MAX = 200, TAG_MAX = 8, DECAY = 0.75, FORGET = 0.25;
 
-const fresh = () => ({ done: {}, examBest: null, tags: {}, seen: [], active: null, tries: {}, settings: { accent: 'auto', fast: false } });
+const fresh = () => ({ done: {}, examBest: null, tags: {}, seen: [], active: null, tries: {}, settings: { accent: 'auto', fast: false }, at: 0, epoch: 0 });
 const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 const whole = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
 
@@ -33,7 +35,36 @@ function clean(raw) {
     if (['auto', 'uk', 'us'].includes(raw.settings.accent)) s.settings.accent = raw.settings.accent;
     s.settings.fast = raw.settings.fast === true;
   }
+  if (Number.isSafeInteger(raw.at) && raw.at > 0) s.at = raw.at;
+  if (whole(raw.epoch, 1e6)) s.epoch = raw.epoch;
   return s;
+}
+
+// ---------------------------------------------------------------- two devices
+
+/** What the devices share: everything except the accent. Fixed key order, so equal progress gives equal JSON. */
+function shared(s) {
+  const c = clean(s), sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
+  return { epoch: c.epoch, at: c.at, done: sorted(c.done), examBest: c.examBest, tags: sorted(c.tags), seen: c.seen, tries: sorted(c.tries), active: c.active, settings: { fast: c.settings.fast } };
+}
+
+/** Nothing learned is lost: lessons, stars and best score are united; "where he is" comes from the later change. */
+function united(a, b, joining) {
+  if (!joining && a.epoch !== b.epoch) return a.epoch > b.epoch ? a : b; // progress was reset on one device
+  const later = b.at - a.at || (JSON.stringify(b) > JSON.stringify(a) ? 1 : -1); // a tie must end the same way on both devices
+  const [older, newer] = later > 0 ? [a, b] : [b, a];
+  const max = (x, y) => Object.fromEntries(IDS.filter((id) => x[id] || y[id]).map((id) => [id, Math.max(x[id] || 0, y[id] || 0)]));
+  const done = {};
+  for (const id of IDS) if (a.done[id] || b.done[id]) done[id] = { stars: Math.max(a.done[id]?.stars || 0, b.done[id]?.stars || 0) };
+  let active = joining && b.active ? b.active : newer.active;
+  // Finished on the other device in the meantime: do not bring it back.
+  if (active && older.done[active.lessonId] && !newer.done[active.lessonId]) active = null;
+  const best = [a.examBest, b.examBest].filter((x) => x !== null);
+  return {
+    epoch: Math.max(a.epoch, b.epoch), at: newer.at, done, examBest: best.length ? Math.max(...best) : null, tags: newer.tags,
+    seen: [...new Set([...older.seen.filter((n) => !newer.seen.includes(n)), ...newer.seen])].slice(-SEEN_MAX), tries: max(a.tries, b.tries), active,
+    settings: { fast: newer.settings.fast },
+  };
 }
 
 // ---------------------------------------------------------------- transfer code
@@ -82,6 +113,9 @@ export function createStore(storage = browserStorage()) {
     return persistent;
   };
   save();
+  let onchange = () => {};
+  /** Every change by the child on this device. */
+  const changed = () => { state.at = Math.max(Date.now(), state.at + 1); save(); onchange(); };
 
   const learn = (result) => {
     const answered = Array.isArray(result.answered) ? result.answered : [];
@@ -99,6 +133,17 @@ export function createStore(storage = browserStorage()) {
     get state() { return state; },
     get persistent() { return persistent; },
     save,
+    set onchange(f) { onchange = f; },
+    snapshot: () => shared(state),
+    normal: shared,
+    /** Takes over progress from the other device. true = something changed here. */
+    merge(raw, { joining = false } = {}) {
+      const before = shared(state), after = shared(united(before, shared(raw), joining));
+      if (JSON.stringify(before) === JSON.stringify(after)) return false;
+      state = clean({ ...after, settings: { ...state.settings, fast: after.settings.fast } });
+      save();
+      return true;
+    },
 
     finishLesson(id, result) {
       const stars = whole(result.stars, 3) ? result.stars : 0;
@@ -114,20 +159,20 @@ export function createStore(storage = browserStorage()) {
       }
       learn(result);
       if (state.active?.lessonId === id) state.active = null;
-      save();
+      changed();
     },
 
     saveActive(lessonId, session) {
       state.active = { lessonId, session: typeof session?.serialize === 'function' ? session.serialize() : session };
-      save();
+      changed();
     },
-    clearActive() { state.active = null; save(); },
+    clearActive() { if (state.active) { state.active = null; changed(); } },
 
     setSettings(patch) {
       state.settings = clean({ settings: { ...state.settings, ...patch } }).settings;
-      save();
+      if ('fast' in patch) changed(); else save();
     },
-    reset() { state = { ...fresh(), settings: state.settings }; save(); },
+    reset() { state = { ...fresh(), settings: state.settings, at: state.at, epoch: state.epoch + 1 }; changed(); },
 
     /** First lesson that is not done yet; null when the path is finished (then: the exam). */
     nextLesson() {
@@ -147,7 +192,7 @@ export function createStore(storage = browserStorage()) {
       let added = 0;
       for (const id of got.done) if (!state.done[id]) { state.done[id] = { stars: 1 }; added++; }
       if (got.best !== null) state.examBest = Math.max(state.examBest ?? 0, got.best);
-      save();
+      changed();
       return { ok: true, added };
     },
   };

@@ -1,9 +1,9 @@
 // Shell: precached per version, served cache-first. Audio: its own cache that survives app updates.
 // VERSION is a hash of the shell files. After any change to them run: node tests/e2e/stamp-sw.mjs
-const VERSION = 'de8abd907e87';
+const VERSION = '9731284d7c60';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js',
+  'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js', 'js/sync.js',
   'js/ui/dom.js', 'js/ui/inputs.js', 'js/ui/diff.js', 'js/ui/question.js', 'js/ui/card.js', 'js/ui/home.js',
   'js/ui/flow.js', 'js/ui/result.js', 'js/ui/settings.js', 'js/ui/offline.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',

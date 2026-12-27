@@ -6,6 +6,7 @@ import { runLesson, savedSession, place } from './ui/flow.js';
 import { installUnlock, stop } from './audio.js';
 import { UNITS, FAST_PATH } from './content.js';
 import { createStore } from './progress.js';
+import { createSync, readCode, showCode } from './sync.js';
 import { releaseKeys } from './ui/question.js';
 import { startOffline, refreshOffline, applyUpdate } from './ui/offline.js';
 
@@ -14,6 +15,13 @@ const flags = (() => { try { return JSON.parse(localStorage.getItem(FLAGS)) || {
 const setFlag = (k, v = true) => { flags[k] = v; try { localStorage.setItem(FLAGS, JSON.stringify(flags)); } catch { /* private mode */ } };
 
 const store = createStore();
+const atHome = () => document.body.dataset.screen === 'home';
+let syncNote = () => {};
+const sync = createSync(store, { onChange: (changed) => { if (changed) { setFlag('started'); if (atHome()) renderHome(); } syncNote(); } });
+store.onchange = sync.soon;
+document.addEventListener('visibilitychange', () => { if (document.hidden) sync.flush(); else sync.sync(); });
+window.addEventListener('online', () => sync.sync());
+setInterval(() => { if (atHome() && !document.hidden) sync.sync(); }, 30000); // both devices open side by side
 installUnlock();
 
 // ---- navigation: Home is the base entry, everything else one entry above it, so Android "back" returns to Home.
@@ -84,8 +92,16 @@ function renderSettings() {
   show(settingsScreen({
     accent: store.state.settings.accent,
     onAccent: (accent) => store.setSettings({ accent }),
-    code: store.exportCode(),
-    onCode: (c) => { const r = store.importCode(c); if (r.ok) setFlag('started'); return r; },
+    link: {
+      get code() { return sync.room && showCode(sync.room); },
+      get last() { return sync.last; },
+      get failed() { return sync.failed; },
+      create: sync.create,
+      leave: sync.leave,
+      // The short code of the first version still works; it copies finished lessons once.
+      join: async (c) => { const r = readCode(c).length === 8 ? store.importCode(c) : await sync.join(c); if (r.ok) setFlag('started'); return r; },
+      watch: (f) => { syncNote = f; if (sync.room) sync.sync(); },
+    },
     onReset: () => { stop(); store.reset(); place.clear(); setFlag('started', false); home(); },
     back: home,
   }), 'settings');
@@ -93,4 +109,5 @@ function renderSettings() {
 
 if (history.state?.inner) history.replaceState(null, ''); // reload inside a lesson: start from Home, his place is saved
 renderHome();
-startOffline({ accent: () => store.state.settings.accent, atHome: () => document.body.dataset.screen === 'home' });
+startOffline({ accent: () => store.state.settings.accent, atHome });
+sync.sync();
