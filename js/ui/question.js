@@ -1,4 +1,5 @@
 // Question screen and the feedback sheet.
+import { mascot } from './mascot.js';
 import { h, icon, num, primary, announce } from './dom.js';
 import { play, stop, preload, messageFor } from '../audio.js';
 import { choiceInput, typeInput, boxesInput } from './inputs.js';
@@ -18,6 +19,7 @@ export function topBar({ index, total, part = total ? index / total : 0, onExit,
     h('span', { class: 'count' }, `${Math.min(index + 1, total)}/${total}`));
 }
 
+const PRAISE = ['Doğru!', 'Harika!', 'Süper!', 'Kulağın çok iyi!', 'Aynen öyle!', 'Bravo!'];
 const PROMPT = { choice: 'Dinle ve doğru sayıyı seç', boxes: 'Dinlerken kutulara yaz', type: 'Dinle ve sayıyı yaz' };
 
 /**
@@ -95,15 +97,18 @@ export function questionScreen(o) {
     const value = input.value();
     const fb = o.submit(value);
     if (!fb) return o.proceed();
-    sheet(fb, value);
-    o.fx?.(fb.correct ? 'good' : 'bad');
+    const run = o.streak(fb);
+    sheet(fb, value, run);
+    o.fx?.(!fb.correct ? 'bad' : run >= 5 ? 'good3' : run >= 3 ? 'good2' : 'good');
   }
 
-  function sheet(fb, value) {
+  function sheet(fb, value, run) {
     const again = h('button', { type: 'button', class: 'replay', 'data-act': 'replay', onclick: () => play(q.clip, o.voice) }, icon('speaker'), h('span', {}, 'Tekrar dinle'));
     const next = primary('Devam', () => { stop(); o.proceed(); }, { 'data-act': 'next' });
     const box = h('section', { class: `sheet ${fb.correct ? 'good' : 'bad'}`, role: 'dialog', 'aria-label': fb.correct ? 'Doğru' : 'Yanlış' },
-      h('h2', {}, h('span', { class: 'mark' }, icon(fb.correct ? 'check' : 'cross')), fb.correct ? 'Doğru!' : 'Bu sefer olmadı'),
+      mascot(fb.correct ? (run >= 5 ? 'party' : 'happy') : 'kind', 'peek'),
+      h('h2', {}, h('span', { class: 'mark' }, icon(fb.correct ? 'check' : 'cross')), fb.correct ? PRAISE[o.index % PRAISE.length] : 'Bu sefer olmadı'),
+      fb.correct && run >= 3 ? h('p', { class: 'run' }, `Üst üste ${run} doğru!`) : null,
       h('div', { class: 'truth' },
         fb.correct ? null : h('span', { class: 'lab' }, 'Doğrusu'),
         h('strong', { class: 'big', 'data-truth': q.n }, num(q.n)),

@@ -318,7 +318,8 @@ button:disabled { cursor: default; }
   .choice { min-height: 4rem; }
   .choices.long .choice { min-height: 48px; }
   .choices { gap: .5rem; }
-  .welcome img { display: none; }
+  .welcome img, .welcome .mascot, .result .mascot { display: none; }
+  .sheet .mascot.peek { width: 3.6rem; height: 3.6rem; }
   /* Low and wide: numbers on the left, reason and buttons on the right. */
   .sheet { left: 0; border-radius: 1.4rem 1.4rem 0 0; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1fr); gap: .4rem 1.6rem; padding-top: .7rem; }
   .sheet h2, .sheet .truth, .sheet .yours { grid-column: 1; }
@@ -330,6 +331,8 @@ button:disabled { cursor: default; }
 }
 /* Short phones in portrait: keep every key at 48px, give up air first. */
 @media (orientation: portrait) and (max-height: 660px) {
+  .sheet .mascot.peek { width: 4rem; height: 4rem; }
+  main .mascot.large { width: 6.5rem; height: 6.5rem; }
   :root { --key: 48px; }
   .playbtn { width: 4.4rem; height: 4.4rem; }
   .side { gap: .6rem; }
@@ -343,6 +346,25 @@ button:disabled { cursor: default; }
 .result .body > .stars > * { animation: pop 380ms ease-out backwards; }
 .result .body > .stars > :nth-child(2) { animation-delay: 110ms; }
 .result .body > .stars > :nth-child(3) { animation-delay: 220ms; }
+/* Mascot */
+.mascot { display: block; pointer-events: none; }
+.mascot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.mascot.large { width: 8.5rem; height: 8.5rem; margin-bottom: -.4rem; }
+.mascot.peek { position: absolute; right: 1.2rem; bottom: 100%; width: 5.4rem; height: 5.4rem; }
+.m-ear { transform-box: fill-box; }
+.m-ear.l { transform-origin: 90% 100%; animation: ear 2.6s ease-in-out 3; }
+.m-ear.r { transform-origin: 10% 100%; animation: ear 2.6s ease-in-out .15s 3 reverse; }
+.m-eyes { transform-box: fill-box; transform-origin: center; animation: wink 3.4s 4; }
+.mascot.happy svg, .mascot.party svg { animation: hop 460ms ease-out 2; transform-origin: 50% 100%; }
+.mascot.kind svg { animation: nod 700ms ease-in-out; transform-origin: 50% 100%; }
+.run { font-weight: 800; color: var(--good); }
+.confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; top: -18px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2s cubic-bezier(.3,.1,.6,1) both; }
+@keyframes ear { 0%, 70%, 100% { transform: none; } 78%, 92% { transform: rotate(-7deg); } 85% { transform: rotate(5deg); } }
+@keyframes wink { 0%, 92%, 100% { transform: none; } 96% { transform: scaleY(.1); } }
+@keyframes hop { 0%, 100% { transform: none; } 25% { transform: scale(1.06, .92); } 60% { transform: translateY(-9%) scale(.97, 1.04); } }
+@keyframes nod { 30% { transform: rotate(-5deg); } 70% { transform: rotate(5deg); } }
+@keyframes fall { from { opacity: 1; } 80% { opacity: 1; } to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: 0; } }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes drop { from { transform: translateY(-.6rem); opacity: .4; } }
 @keyframes rise { from { opacity: 0; } } /* no movement: a sheet below the edge would make the screen scrollable */

@@ -1,4 +1,5 @@
 // Home: where he left off, the path of 8 units, the exam rehearsal and the short path switch.
+import { mascot } from './mascot.js';
 import { h, icon, stars, primary, link } from './dom.js';
 
 /** o: { hero:{title,sub,act}, units:[{id,no,title,done,total,stars,next,dim,lessons:[{id,title,kind,stars,next,active}]}],
@@ -56,7 +57,7 @@ function unitRow(u, o) {
 export function welcomeScreen({ sub, onStart, onAll, install }) {
   return h('main', { class: 'screen welcome' },
     h('div', { class: 'body' },
-      h('img', { src: 'icons/icon-192.png', alt: '', width: 112, height: 112 }),
+      mascot('hi', 'large'),
       h('h1', {}, 'Sayı Kulağı'),
       h('p', { class: 'text' }, 'İngilizce sayıları dinle, duyduğunu yaz. Sınava birlikte hazırlanalım.')),
     h('div', { class: 'foot' },

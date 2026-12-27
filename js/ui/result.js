@@ -1,6 +1,7 @@
 // Result of a lesson, a check, the exam or a review.
 import { h, icon, num, stars, primary, link } from './dom.js';
 import { play, stop } from '../audio.js';
+import { mascot } from './mascot.js';
 
 /** o: { kind:'practice'|'check'|'exam'|'review', result, best, voiceOf(item), next:{label,sub,act}, home() } */
 export function resultScreen(o) {
@@ -16,6 +17,7 @@ export function resultScreen(o) {
 
   return h('main', { class: 'screen result', 'data-kind': kind, 'data-passed': String(!!r.passed) },
     h('div', { class: 'body' },
+      mascot(failed || share < 0.5 ? 'kind' : share >= 0.8 ? 'party' : 'happy', 'large'),
       h('h1', {}, title),
       kind === 'exam' ? null : stars(r.stars),
       h('p', { class: 'score' }, h('strong', {}, `${r.correct}/${r.total}`), kind === 'exam' ? ' doğru' : ' ilk denemede doğru'),

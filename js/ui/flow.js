@@ -3,6 +3,7 @@ import { show } from './dom.js';
 import { cardScreen } from './card.js';
 import { questionScreen, releaseKeys } from './question.js';
 import { resultScreen } from './result.js';
+import { confetti } from './mascot.js';
 import { stop, preload, voiceFor, effect, warmEffects } from '../audio.js';
 import { createSession } from '../engine.js';
 import { findLesson, buildExam, buildReview } from '../content.js';
@@ -40,7 +41,7 @@ export function runLesson(ctx, id) {
   const info = describe(id);
   const mode = modeOf(info.kind);
   const saved = savedSession(store);
-  let session, card, plays = 0;
+  let session, card, plays = 0, run = 0; // run: right answers in a row, only for fun
   // Opening another lesson must not throw away an unfinished one before he answers something here.
   let held = false;
 
@@ -91,6 +92,7 @@ export function runLesson(ctx, id) {
       coach: id === 'u5l2' && !store.state.done[id],
       sep: !/^u[1-4]$/.test(info.unitId),
       fx,
+      streak: (fb) => (run = fb.correct ? run + 1 : 0),
       onplays: (n) => { plays = n; save(); },
       submit: (value) => {
         const fb = session.submit(value);
@@ -132,6 +134,7 @@ export function runLesson(ctx, id) {
       home: next.act === ctx.home ? null : ctx.home,
     }), 'result');
     if (kind === 'check' ? outcome.passed : kind !== 'exam' || outcome.correct * 2 >= outcome.total) fx('done');
+    if (kind === 'check' ? outcome.passed : outcome.correct >= outcome.total * 0.8) confetti();
   }
 
   cards();
