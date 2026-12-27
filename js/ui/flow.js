@@ -7,6 +7,7 @@ import { confetti } from './mascot.js';
 import { stop, preload, voiceFor, effect, warmEffects } from '../audio.js';
 import { createSession } from '../engine.js';
 import { findLesson, buildExam, buildReview } from '../content.js';
+import { WRITING } from '../writing.js';
 
 /** Things the store does not know: which card he was on and how often he played the current question. */
 const PLACE = 'sayi-kulagi-place';
@@ -66,7 +67,8 @@ export function runLesson(ctx, id) {
   const accent = store.state.settings.accent;
   const fx = (name) => { if (store.state.settings.fx) effect(name); };
   if (store.state.settings.fx) warmEffects();
-  const voice = (q) => voiceFor(accent, info.unitId, q.id);
+  // Writing teaches the British "and", so "auto" stays British there.
+  const voice = (q) => (info.write && accent !== 'us' ? 'uk' : voiceFor(accent, info.unitId, q.id));
 
   function cards() {
     if (card >= info.cards.length) return ask();
@@ -123,14 +125,17 @@ export function runLesson(ctx, id) {
     if (kind === 'check' && !outcome.passed) next = again;
     else if (kind === 'exam' && outcome.wrong.length) next = { label: 'Yanlışları çalış', sub: '6 kısa soru', act: () => ctx.open('review') };
     else if (kind === 'exam') next = { label: 'Ana sayfa', act: ctx.home };
-    else {
+    else if (info.write) {
+      const l = WRITING.lessons.find((x) => !store.state.done[x.id]);
+      next = l ? { label: 'Sıradaki ders', sub: ctx.nameOf(l), act: () => ctx.open(l.id) } : { label: 'Ana sayfa', act: ctx.home };
+    } else {
       const l = kind === 'review' ? null : store.nextLesson();
       next = l ? { label: 'Sıradaki ders', sub: ctx.nameOf(l), act: () => ctx.open(l.id) }
         : { label: 'Sınav provası', sub: '10 soru', act: () => ctx.open('exam') };
     }
     show(resultScreen({
       kind, result: outcome, next, best: store.state.examBest,
-      voiceOf: (w) => voiceFor(accent, info.unitId, w.id || w.n),
+      voiceOf: (w) => voice({ id: w.id || w.n }),
       home: next.act === ctx.home ? null : ctx.home,
     }), 'result');
     const perfect = outcome.total > 0 && outcome.correct === outcome.total; // all right at the first try

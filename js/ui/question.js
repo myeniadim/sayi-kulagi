@@ -2,9 +2,10 @@
 import { mascot } from './mascot.js';
 import { h, icon, num, primary, announce } from './dom.js';
 import { play, stop, preload, messageFor } from '../audio.js';
-import { choiceInput, typeInput, boxesInput } from './inputs.js';
+import { choiceInput, typeInput, boxesInput, orderInput } from './inputs.js';
 import { diffDigits, diffBoxes } from './diff.js';
 import { wordChunks } from '../numbers.js';
+import { isWriting, wanted } from '../writing.js';
 
 export const MAX_PLAYS = 2;
 let keyHandler = null;
@@ -20,7 +21,7 @@ export function topBar({ index, total, part = total ? index / total : 0, onExit,
 }
 
 const PRAISE = ['Doğru!', 'Harika!', 'Süper!', 'Kulağın çok iyi!', 'Aynen öyle!', 'Bravo!'];
-const PROMPT = { choice: 'Dinle ve doğru sayıyı seç', boxes: 'Dinlerken kutulara yaz', type: 'Dinle ve sayıyı yaz' };
+const PROMPT = { choice: 'Dinle ve doğru sayıyı seç', boxes: 'Dinlerken kutulara yaz', type: 'Dinle ve sayıyı yaz', spell: 'Harfleri sırayla seç', build: 'Kelimeleri sırayla seç' };
 
 /**
  * o: { q, mode, voice, slow, sep, index, total, plays, onplays(n), next, submit(value) -> feedback|null, proceed(), exit() }
@@ -39,7 +40,8 @@ export function questionScreen(o) {
 
   const input = q.type === 'choice' ? choiceInput(q, () => refresh())
     : q.type === 'boxes' ? boxesInput(q, () => refresh(), hint, { coach: o.coach })
-      : typeInput(q, () => refresh(), { sep: o.sep });
+      : isWriting(q) ? orderInput(q, () => refresh())
+        : typeInput(q, () => refresh(), { sep: o.sep });
 
   const playBtn = h('button', { type: 'button', class: 'playbtn', 'aria-label': 'Sayıyı dinle', 'data-act': 'play', onclick: () => sound(false) }, icon('speaker'));
   const slowBtn = o.slow && h('button', { type: 'button', class: 'slowbtn', 'data-act': 'slow', onclick: () => sound(true) }, icon('tortoise'), h('span', {}, 'Yavaş'));
@@ -111,8 +113,8 @@ export function questionScreen(o) {
       fb.correct && run >= 3 ? h('p', { class: 'run' }, `Üst üste ${run} doğru!`) : null,
       h('div', { class: 'truth' },
         fb.correct ? null : h('span', { class: 'lab' }, 'Doğrusu'),
-        h('strong', { class: 'big', 'data-truth': q.n }, num(q.n)),
-        h('span', { class: 'said', lang: 'en' }, wordChunks(q.n, { and: o.voice === 'uk' }).map((c) => h('span', {}, c + ' ')))),
+        h('strong', { class: 'big', 'data-truth': q.n, lang: q.word ? 'en' : null }, q.word || num(q.n)),
+        q.word ? h('span', { class: 'said' }, num(q.n)) : h('span', { class: 'said', lang: 'en' }, wordChunks(q.n, { and: o.voice === 'uk' }).map((c) => h('span', {}, c + ' ')))),
       fb.correct ? null : h('div', { class: 'yours' }, h('span', { class: 'lab' }, 'Seninki'), yours(q, value)),
       fb.correct || !fb.tip ? null : h('p', { class: 'tip' }, fb.tip),
       fb.requeued ? h('p', { class: 'soon' }, 'Bu sayı birazdan tekrar gelecek.') : null,
@@ -120,7 +122,7 @@ export function questionScreen(o) {
     screen.append(box);
     screen.classList.add('answered');
     for (const part of screen.querySelectorAll(':scope > .stage, :scope > .side')) part.inert = true;
-    announce(fb.correct ? 'Doğru' : `Olmadı. Doğrusu ${q.n}. ${fb.tip || ''}`);
+    announce(fb.correct ? 'Doğru' : `Olmadı. Doğrusu ${q.word || q.n}. ${fb.tip || ''}`);
     next.focus({ preventScroll: true });
   }
 
@@ -150,6 +152,11 @@ export function questionScreen(o) {
 }
 
 function yours(q, value) {
+  if (isWriting(q)) {
+    const list = Array.isArray(value);
+    return h('span', { class: `mine${list ? ' sentence' : ''}`, lang: 'en' }, diffDigits(value, list ? wanted(q, value) : q.word).map((p) =>
+      h('span', { class: `part${p.bad ? ' wrong' : ''}${p.gap ? ' gap' : ''}` }, p.gap ? (list ? '\u2003' : '\u2002') : p.t)));
+  }
   if (Array.isArray(value)) {
     return h('span', { class: 'mine boxed' }, diffBoxes(value, q.n).map((p) =>
       h('span', { class: `part${p.bad ? ' wrong' : ''}${p.gap ? ' gap' : ''}` }, p.gap ? '\u2003' : p.t)));

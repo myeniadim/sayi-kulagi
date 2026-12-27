@@ -1,9 +1,9 @@
 // Shell: precached per version, served cache-first. Audio: its own cache that survives app updates.
 // VERSION is a hash of the shell files. After any change to them run: node tests/e2e/stamp-sw.mjs
-const VERSION = 'a0680036ae85';
+const VERSION = '9230472cbad5';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js', 'js/sync.js',
+  'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js', 'js/writing.js', 'js/sync.js',
   'js/ui/dom.js', 'js/ui/inputs.js', 'js/ui/diff.js', 'js/ui/question.js', 'js/ui/card.js', 'js/ui/home.js',
   'js/ui/flow.js', 'js/ui/result.js', 'js/ui/mascot.js', 'js/ui/settings.js', 'js/ui/offline.js',
   'sfx/good.mp3', 'sfx/good2.mp3', 'sfx/good3.mp3', 'sfx/bad.mp3', 'sfx/done.mp3', 'sfx/perfect.mp3',
@@ -31,6 +31,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'activate') self.skipWaiting();
+  if (e.data?.type === 'pause') paused = true; // a new version wants to take over: finish the clip in hand, no more
   if (e.data?.type === 'audio') {
     const port = e.ports[0];
     e.waitUntil(batch(e.data.prefer).then((r) => port.postMessage(r), () => port.postMessage({ error: true })));
@@ -83,7 +84,9 @@ async function manifest(cache) {
   return saved ? saved.json() : null;
 }
 
+let paused = false;
 async function batch(prefer) {
+  paused = false;
   const cache = await caches.open(AUDIO_CACHE);
   const m = await manifest(cache);
   if (!m?.files?.length) return { error: true };
@@ -98,7 +101,7 @@ async function batch(prefer) {
   const jobs = missing.slice(0, BATCH);
   let failed = 0, ok = 0;
   const work = async () => {
-    for (let f = jobs.shift(); f; f = jobs.shift()) {
+    for (let f = jobs.shift(); f && !paused; f = jobs.shift()) {
       try {
         const old = have.has(url(f)) ? await cache.match(url(f)) : null;
         const headers = {};

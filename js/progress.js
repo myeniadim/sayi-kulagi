@@ -9,10 +9,13 @@
 //   .snapshot() .normal(raw) .merge(raw, { joining }) .onchange    for js/sync.js
 //   .importCode() result also has { added: number of newly done lessons }
 import { UNITS, FAST_PATH } from './content.js';
+import { WRITING } from './writing.js';
 
 const KEY = 'sayi-kulagi';
 const LESSONS = UNITS.flatMap((u) => u.lessons);
-const IDS = LESSONS.map((l) => l.id);
+const IDS = LESSONS.map((l) => l.id); // the course; the transfer code counts on exactly these 22
+const WRITE_IDS = WRITING.lessons.map((l) => l.id);
+const ALL_IDS = [...IDS, ...WRITE_IDS];
 const TAGS = ['teen_ty', 'zero_pad', 'missing_group', 'extra_digit', 'scale', 'digit_order', 'hundred', 'other'];
 const SEEN_MAX = 200, TAG_MAX = 8, DECAY = 0.75, FORGET = 0.25;
 
@@ -24,13 +27,13 @@ const whole = (x, max) => Number.isInteger(x) && x >= 0 && x <= max;
 function clean(raw) {
   const s = fresh();
   if (!isObject(raw)) return s;
-  if (isObject(raw.done)) for (const id of IDS) if (isObject(raw.done[id])) s.done[id] = { stars: whole(raw.done[id].stars, 3) ? raw.done[id].stars : 1 };
+  if (isObject(raw.done)) for (const id of ALL_IDS) if (isObject(raw.done[id])) s.done[id] = { stars: whole(raw.done[id].stars, 3) ? raw.done[id].stars : 1 };
   if (whole(raw.examBest, 10)) s.examBest = raw.examBest;
   if (isObject(raw.tags)) for (const t of TAGS) if (Number.isFinite(raw.tags[t]) && raw.tags[t] > 0) s.tags[t] = Math.min(TAG_MAX, raw.tags[t]);
   if (Array.isArray(raw.seen)) s.seen = [...new Set(raw.seen.filter((n) => Number.isSafeInteger(n) && n >= 0))].slice(-SEEN_MAX);
   if (isObject(raw.tries)) for (const id of IDS) if (whole(raw.tries[id], 99)) s.tries[id] = raw.tries[id];
   const a = raw.active;
-  if (isObject(a) && [...IDS, 'exam', 'review'].includes(a.lessonId) && isObject(a.session)) s.active = { lessonId: a.lessonId, session: a.session };
+  if (isObject(a) && [...ALL_IDS, 'exam', 'review'].includes(a.lessonId) && isObject(a.session)) s.active = { lessonId: a.lessonId, session: a.session };
   if (isObject(raw.settings)) {
     if (['auto', 'uk', 'us'].includes(raw.settings.accent)) s.settings.accent = raw.settings.accent;
     s.settings.fast = raw.settings.fast === true;
@@ -56,7 +59,7 @@ function united(a, b, joining) {
   const [older, newer] = later > 0 ? [a, b] : [b, a];
   const max = (x, y) => Object.fromEntries(IDS.filter((id) => x[id] || y[id]).map((id) => [id, Math.max(x[id] || 0, y[id] || 0)]));
   const done = {};
-  for (const id of IDS) if (a.done[id] || b.done[id]) done[id] = { stars: Math.max(a.done[id]?.stars || 0, b.done[id]?.stars || 0) };
+  for (const id of ALL_IDS) if (a.done[id] || b.done[id]) done[id] = { stars: Math.max(a.done[id]?.stars || 0, b.done[id]?.stars || 0) };
   let active = joining && b.active ? b.active : newer.active;
   // Finished on the other device in the meantime: do not bring it back.
   if (active && older.done[active.lessonId] && !newer.done[active.lessonId]) active = null;
@@ -151,6 +154,8 @@ export function createStore(storage = browserStorage()) {
       if (id === 'exam') {
         const score = result.total ? Math.round((10 * result.correct) / result.total) : 0;
         state.examBest = Math.max(state.examBest ?? 0, Math.min(10, score));
+      } else if (WRITE_IDS.includes(id)) {
+        state.done[id] = { stars: Math.max(stars, state.done[id]?.stars || 0) };
       } else if (IDS.includes(id)) {
         const lesson = LESSONS.find((l) => l.id === id);
         if (lesson.kind === 'check') state.tries[id] = Math.min(99, (state.tries[id] || 0) + 1);
@@ -158,7 +163,7 @@ export function createStore(storage = browserStorage()) {
           state.done[id] = { stars: Math.max(stars, state.done[id]?.stars || 0) };
         }
       }
-      learn(result);
+      if (!WRITE_IDS.includes(id)) learn(result); // spelling says nothing about his ears: the review must not change
       if (state.active?.lessonId === id) state.active = null;
       changed();
     },
@@ -182,7 +187,7 @@ export function createStore(storage = browserStorage()) {
       return id ? LESSONS.find((l) => l.id === id) : null;
     },
     unitProgress(unitId) {
-      const lessons = UNITS.find((u) => u.id === unitId)?.lessons || [];
+      const lessons = [...UNITS, WRITING].find((u) => u.id === unitId)?.lessons || [];
       return { done: lessons.filter((l) => state.done[l.id]).length, total: lessons.length };
     },
 

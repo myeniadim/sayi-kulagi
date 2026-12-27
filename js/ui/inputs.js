@@ -52,6 +52,38 @@ export function choiceInput(q, onchange) {
   };
 }
 
+/** Letters or whole words to put in order. The tapped tile stays in its place, greyed out, so nothing jumps around. */
+export function orderInput(q, onchange) {
+  const words = q.type === 'build', items = words ? q.chips : q.letters;
+  const used = [];
+  const out = h('div', { class: `typed order${words ? ' words' : ''}`, role: 'textbox', 'aria-readonly': 'true', 'aria-label': 'Yazdığın', lang: 'en' });
+  const add = (i) => { if (!used.includes(i)) { used.push(i); paint(); } };
+  const back = () => { used.pop(); paint(); };
+  const tiles = items.map((t, i) => key(t, () => add(i), { class: 'tilekey', 'data-tile': t, lang: 'en' }));
+  const del = key(icon('back'), back, { class: 'soft del', 'aria-label': 'Sil', 'data-key': 'back' });
+  function paint() {
+    const picked = used.map((i) => items[i]);
+    out.replaceChildren(h('span', {}, words ? picked.map((w) => [h('span', { class: 'w' }, w), ' ']) : picked.join('')), h('i', { class: 'caret' }));
+    out.dataset.value = picked.join(words ? ' ' : '');
+    tiles.forEach((el, i) => el.setAttribute('aria-disabled', String(used.includes(i))));
+    onchange();
+  }
+  paint();
+  return {
+    answer: h('div', { class: 'writing' }, h('p', { class: 'asknum' }, num(q.n)), h('div', { class: 'orderrow' }, out, del)),
+    pad: h('div', { class: words ? 'chips' : 'letters', role: 'group', 'aria-label': words ? 'Kelimeler' : 'Harfler' }, tiles),
+    ready: () => used.length > 0,
+    value: () => (words ? used.map((i) => items[i]) : used.map((i) => items[i]).join('')),
+    key(k) {
+      if (k === 'Backspace') { back(); return true; }
+      const i = words ? -1 : items.findIndex((t, j) => t === k.toLowerCase() && !used.includes(j));
+      if (i < 0) return false;
+      add(i);
+      return true;
+    },
+  };
+}
+
 const MAX_DIGITS = 13;
 export function typeInput(q, onchange, { sep: withSep = false } = {}) {
   let text = '';

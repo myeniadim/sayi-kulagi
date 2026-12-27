@@ -4,8 +4,9 @@ import { expectedBoxes } from '../engine.js';
 
 /** Raw digits: same length -> compare places, otherwise align so that extra and missing digits stand out. */
 export function diffDigits(given, expected) {
-  const a = String(given), b = String(expected);
-  if (a.length === b.length) return [...a].map((t, i) => ({ t, bad: t !== b[i] }));
+  const list = (x) => (Array.isArray(x) ? x : [...String(x)]); // words of a number, or characters
+  const a = list(given), b = list(expected);
+  if (a.length === b.length) return a.map((t, i) => ({ t, bad: t !== b[i] }));
   const L = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
   for (let i = a.length - 1; i >= 0; i--) {
     for (let j = b.length - 1; j >= 0; j--) L[i][j] = a[i] === b[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);

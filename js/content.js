@@ -7,6 +7,7 @@
 //   rng                -> function returning 0 <= x < 1, default Math.random
 import { POOL, WORDS } from './pool.js';
 import { groups, toWords, format } from './numbers.js';
+import { WRITING } from './writing.js';
 
 const CLIPS = new Set([...Object.values(POOL).flat().map(String), ...Object.keys(WORDS)]);
 export const hasClip = (clip) => CLIPS.has(String(clip));
@@ -344,7 +345,7 @@ export const UNITS = UNIT_TITLES.map((title, u) => {
   };
 });
 
-export const findLesson = (id) => UNITS.flatMap((u) => u.lessons).find((l) => l.id === id) || null;
+export const findLesson = (id) => [...UNITS, WRITING].flatMap((u) => u.lessons).find((l) => l.id === id) || null;
 
 /** 30 minutes, then the exam. */
 export const FAST_PATH = ['u2l1', 'u4l2', 'u5l1', 'u6l1', 'u7l1', 'u7l2'];

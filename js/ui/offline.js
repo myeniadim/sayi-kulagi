@@ -3,6 +3,7 @@ let reg = null;
 let text = '';
 let updating = false;
 let reloadOnHome = false;
+let installing = null; // while a new version arrives, clips wait: on a weak connection they would hold every line
 let opts = { accent: () => 'auto', atHome: () => true };
 
 export function refreshOffline() {
@@ -18,7 +19,7 @@ const newVersion = () => (reg?.waiting?.state === 'installed' && reg.active?.sta
 export function applyUpdate() {
   if (reloadOnHome) { location.reload(); return true; }
   const next = newVersion();
-  if (next) { updating = true; next.postMessage({ type: 'activate' }); }
+  if (next) { updating = true; reg.active?.postMessage({ type: 'pause' }); next.postMessage({ type: 'activate' }); }
   return false;
 }
 
@@ -40,6 +41,7 @@ async function fill() {
   let failures = 0;
   try {
     for (;;) {
+      if (installing) await installing;
       if (updating) return; // a worker busy with clips delays the new version; the new page carries on downloading
       let r;
       try { r = await ask({ type: 'audio', prefer: opts.accent() === 'us' ? 'us' : 'uk' }); } catch { r = { error: true }; }
@@ -66,7 +68,16 @@ export async function startOffline(o) {
     });
     reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     const ready = () => { if (opts.atHome()) applyUpdate(); };
-    reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') ready(); }); });
+    const found = () => {
+      const w = reg.installing;
+      if (!w) return;
+      w.addEventListener('statechange', () => { if (w.state === 'installed') ready(); });
+      if (!reg.active) return; // the very first install
+      reg.active.postMessage({ type: 'pause' });
+      installing = new Promise((r) => { w.addEventListener('statechange', r, { once: true }); }).then(() => { installing = null; });
+    };
+    reg.addEventListener('updatefound', found);
+    found(); // the browser may have found it before this line
     ready();
     await navigator.serviceWorker.ready;
     fill();

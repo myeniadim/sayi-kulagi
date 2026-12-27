@@ -25,7 +25,8 @@ export function homeScreen(o) {
       h('button', { type: 'button', class: 'examrow', 'data-act': 'exam', onclick: o.onExam },
         h('span', { class: 'node flag' }, icon('speaker')),
         h('span', { class: 'name' }, h('b', {}, 'Sınav provası'),
-          h('small', {}, o.exam.best == null ? '10 soru, her biri 2 dinleme' : `En iyi sonucun: ${o.exam.best}/10`)))));
+          h('small', {}, o.exam.best == null ? '10 soru, her biri 2 dinleme' : `En iyi sonucun: ${o.exam.best}/10`)))),
+      h('ol', { class: 'path extra' }, unitRow(o.writing, o)));
 }
 
 function unitRow(u, o) {

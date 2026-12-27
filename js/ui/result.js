@@ -13,7 +13,7 @@ export function resultScreen(o) {
   const text = failed ? 'Bir kez daha dinleyince kulağın alışacak. Tekrar deneyelim mi?'
     : kind === 'exam' && r.wrong.length ? 'Şimdi kaçırdığın türden sayıları çalışalım.'
       : kind === 'exam' ? 'Bütün sayıları doğru yazdın.' : null;
-  const wrong = [...new Map(r.wrong.map((w) => [w.n, w])).values()];
+  const wrong = [...new Map(r.wrong.map((w) => [w.word || w.n, w])).values()];
 
   return h('main', { class: 'screen result', 'data-kind': kind, 'data-passed': String(!!r.passed) },
     h('div', { class: 'body' },
@@ -27,7 +27,7 @@ export function resultScreen(o) {
         h('h2', {}, 'Tekrar dinle'),
         h('ul', {}, wrong.map((w) => h('li', {},
           h('button', { type: 'button', 'data-missed': w.n, 'aria-label': `${w.n}, dinle`, onclick: () => play(w.clip, o.voiceOf(w)) },
-            icon('speaker'), h('span', {}, num(w.n))))))) : null),
+            icon('speaker'), h('span', {}, num(w.n), w.word ? ` · ${w.word}` : null)))))) : null),
     h('div', { class: 'foot' },
       primary([h('strong', {}, o.next.label), o.next.sub ? h('span', {}, o.next.sub) : null], () => { stop(); o.next.act(); }, { class: o.next.sub ? 'hero' : '', 'data-act': 'next' }),
       o.home ? link('Ana sayfa', () => { stop(); o.home(); }, { 'data-act': 'home' }) : null));

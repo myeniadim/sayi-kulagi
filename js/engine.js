@@ -14,6 +14,7 @@
 //   passed: check/exam >= 80 %, practice always true. Practice gives at least 1 star.
 import { groups, format, toWords } from './numbers.js';
 import { teenTwin } from './content.js';
+import { checkWriting, isWriting, isWhole } from './writing.js';
 
 // ---------------------------------------------------------------- answers
 
@@ -270,7 +271,7 @@ const RETRY_DISTANCE = 2;
 
 function restore(saved) {
   const ok = saved && typeof saved === 'object' && Array.isArray(saved.queue) && saved.queue.length > 0
-    && saved.queue.every((q) => q && Number.isSafeInteger(q.n) && ['choice', 'boxes', 'type'].includes(q.type) && (q.type !== 'choice' || Array.isArray(q.options)))
+    && saved.queue.every((q) => q && Number.isSafeInteger(q.n) && (['choice', 'boxes', 'type'].includes(q.type) || (isWriting(q) && isWhole(q))) && (q.type !== 'choice' || Array.isArray(q.options)))
     && Number.isInteger(saved.index) && saved.index >= 0 && saved.index <= saved.queue.length && Array.isArray(saved.first)
     && saved.first.length === saved.queue.slice(0, saved.index).filter((q) => !q.retry).length;
   return ok ? JSON.parse(JSON.stringify(saved)) : null;
@@ -303,12 +304,13 @@ export function createSession(questions, { mode, saved } = {}) {
       const q = s.queue[s.index];
       if (!q) return null;
       if (feedback) return feedback;
-      const correct = isCorrect(q.n, value);
-      const why = correct ? { tag: null, tip: null } : diagnose(q.n, value);
-      const given = Array.isArray(value) ? toBoxes(value).join('') : digitsOnly(value);
-      feedback = { correct, expected: q.n, given, ...(Array.isArray(value) ? { givenBoxes: toBoxes(value) } : {}), ...why, requeued: false };
+      const words = isWriting(q) ? checkWriting(q, value) : null;
+      const correct = words ? words.correct : isCorrect(q.n, value);
+      const why = words ? { tag: null, tip: words.tip } : correct ? { tag: null, tip: null } : diagnose(q.n, value);
+      const given = words ? words.given : Array.isArray(value) ? toBoxes(value).join('') : digitsOnly(value);
+      feedback = { correct, expected: q.n, given, ...(!words && Array.isArray(value) ? { givenBoxes: toBoxes(value) } : {}), ...why, requeued: false };
       if (!q.retry) {
-        s.first.push({ id: q.id, n: q.n, clip: q.clip, given, tag: why.tag, tags: q.tags || [], correct });
+        s.first.push({ id: q.id, n: q.n, ...(q.word ? { word: q.word } : {}), clip: q.clip, given, tag: why.tag, tags: q.tags || [], correct });
         if (!correct && s.mode === 'practice') {
           const again = { ...q, retry: true, ...(q.options ? { options: [...q.options].reverse() } : {}) };
           s.queue.splice(Math.min(s.queue.length, s.index + RETRY_DISTANCE), 0, again);
@@ -335,7 +337,7 @@ export function createSession(questions, { mode, saved } = {}) {
       return {
         correct, total, stars,
         passed: s.mode === 'practice' || share >= PASS,
-        wrong: s.first.filter((f) => !f.correct).map(({ id, n, clip, given, tag }) => ({ id, n, clip, given, tag })),
+        wrong: s.first.filter((f) => !f.correct).map(({ id, n, word, clip, given, tag }) => ({ id, n, ...(word ? { word } : {}), clip, given, tag })),
         answered: s.first.map(({ n, tags, correct: ok }) => ({ n, tags, correct: ok })),
       };
     },
