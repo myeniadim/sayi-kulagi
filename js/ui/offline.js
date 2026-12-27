@@ -40,6 +40,7 @@ async function fill() {
   let failures = 0;
   try {
     for (;;) {
+      if (updating) return; // a worker busy with clips delays the new version; the new page carries on downloading
       let r;
       try { r = await ask({ type: 'audio', prefer: opts.accent() === 'us' ? 'us' : 'uk' }); } catch { r = { error: true }; }
       if (r.total && r.done >= r.total) return say('İnternetsiz hazır');

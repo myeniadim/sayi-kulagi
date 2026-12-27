@@ -1,12 +1,12 @@
 // Shell: precached per version, served cache-first. Audio: its own cache that survives app updates.
 // VERSION is a hash of the shell files. After any change to them run: node tests/e2e/stamp-sw.mjs
-const VERSION = '1ec4ad31e0e9';
+const VERSION = '3da2fb2809ec';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/audio.js', 'js/numbers.js', 'js/content.js', 'js/pool.js', 'js/engine.js', 'js/progress.js', 'js/sync.js',
   'js/ui/dom.js', 'js/ui/inputs.js', 'js/ui/diff.js', 'js/ui/question.js', 'js/ui/card.js', 'js/ui/home.js',
   'js/ui/flow.js', 'js/ui/result.js', 'js/ui/mascot.js', 'js/ui/settings.js', 'js/ui/offline.js',
-  'sfx/good.mp3', 'sfx/good2.mp3', 'sfx/good3.mp3', 'sfx/bad.mp3', 'sfx/done.mp3',
+  'sfx/good.mp3', 'sfx/good2.mp3', 'sfx/good3.mp3', 'sfx/bad.mp3', 'sfx/done.mp3', 'sfx/perfect.mp3',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-192.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 const PREFIX = 'sayi-kulagi-'; // other apps on the same github.io origin have their own caches

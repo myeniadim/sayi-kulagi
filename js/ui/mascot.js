@@ -32,13 +32,13 @@ ${paws === 'cheek' ? PAWS.cheek : ''}${EYES[eyes]}<path d="M55.5 73.5h9q-1 5-4.5
 
 const COLORS = ['#ffc83d', '#f3a63b', '#4fb286', '#5aa9e6', '#f58f86'];
 /** Falls once and removes itself. Nothing for people who asked for less motion. */
-export function confetti(n = 44) {
+export function confetti(n = 44, spread = 450) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('.confetti')?.remove();
   const r = (a, b) => a + Math.random() * (b - a);
   const box = h('div', { class: 'confetti', 'aria-hidden': 'true' }, Array.from({ length: n }, (_, i) => h('i', {
-    style: { left: `${r(2, 98)}%`, background: COLORS[i % COLORS.length], '--x': `${r(-60, 60)}px`, '--r': `${r(240, 900)}deg`, 'animation-delay': `${r(0, 450)}ms`, 'animation-duration': `${r(1500, 2500)}ms` },
+    style: { left: `${r(2, 98)}%`, background: COLORS[i % COLORS.length], '--x': `${r(-60, 60)}px`, '--r': `${r(240, 900)}deg`, 'animation-delay': `${r(0, spread)}ms`, 'animation-duration': `${r(1500, 2500)}ms` },
   })));
   document.body.append(box);
-  setTimeout(() => box.remove(), 3200);
+  setTimeout(() => box.remove(), spread + 2750);
 }

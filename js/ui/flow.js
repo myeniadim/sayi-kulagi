@@ -133,8 +133,9 @@ export function runLesson(ctx, id) {
       voiceOf: (w) => voiceFor(accent, info.unitId, w.id || w.n),
       home: next.act === ctx.home ? null : ctx.home,
     }), 'result');
-    if (kind === 'check' ? outcome.passed : kind !== 'exam' || outcome.correct * 2 >= outcome.total) fx('done');
-    if (kind === 'check' ? outcome.passed : outcome.correct >= outcome.total * 0.8) confetti();
+    const perfect = outcome.total > 0 && outcome.correct === outcome.total; // all right at the first try
+    if (kind === 'check' ? outcome.passed : kind !== 'exam' || outcome.correct * 2 >= outcome.total) fx(perfect ? 'perfect' : 'done');
+    if (kind === 'check' ? outcome.passed : outcome.correct >= outcome.total * 0.8) confetti(perfect ? 110 : 44, perfect ? 1500 : 450);
   }
 
   cards();

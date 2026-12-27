@@ -95,7 +95,7 @@ export async function play(clip, voice, { slow = false, onstart } = {}) {
 }
 
 // ---- short effects: right, wrong, lesson finished. Same <audio> element, so they never talk over a number.
-const BUZZ = { good: 35, good2: 45, good3: [30, 40, 45], bad: [55, 70, 55], done: [35, 60, 35, 60, 110] }; // phones only: iPads have no vibration
+const BUZZ = { good: 35, good2: 45, good3: [30, 40, 45], bad: [55, 70, 55], done: [35, 60, 35, 60, 110], perfect: [35, 60, 35, 60, 35, 60, 160, 120, 60, 90, 60] }; // phones only: iPads have no vibration
 const effects = new Map();
 const sfx = (name) => {
   if (!effects.has(name)) { const p = load(`sfx/${name}.mp3`); effects.set(name, p); p.catch(() => effects.delete(name)); }

@@ -357,6 +357,9 @@ button:disabled { cursor: default; }
 .m-eyes { transform-box: fill-box; transform-origin: center; animation: wink 3.4s 4; }
 .mascot.happy svg, .mascot.party svg { animation: hop 460ms ease-out 2; transform-origin: 50% 100%; }
 .mascot.kind svg { animation: nod 700ms ease-in-out; transform-origin: 50% 100%; }
+/* On Home he sits on the big button, in the empty middle of the title row. */
+.perch { position: relative; display: grid; }
+.perch .mascot.peek { width: 64px; height: 64px; right: 3.6rem; }
 .run { font-weight: 800; color: var(--good); }
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
 .confetti i { position: absolute; top: -18px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2s cubic-bezier(.3,.1,.6,1) both; }
