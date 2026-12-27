@@ -4,6 +4,7 @@ import { play, stop, preload, messageFor } from '../audio.js';
 import { wordChunks, groups } from '../numbers.js';
 import { boxRow, SCALE_KEYS } from './inputs.js';
 import { topBar } from './question.js';
+import { mascot } from './mascot.js';
 
 const WAIT = 6000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -49,7 +50,7 @@ export function cardScreen(o) {
   const el = h('main', { class: 'screen card' },
     topBar({ index: o.index, total: o.total, onExit: () => { stop(); o.exit(); }, label: 'Kartlar' }),
     h('div', { class: 'body' },
-      h('h1', {}, card.title),
+      h('div', { class: 'cardhead' }, h('h1', {}, card.title), mascot('hear', 'small')),
       h('p', { class: 'text' }, card.text),
       demoN ? demo(demoN, o.voice, report) : null,
       h('div', { class: `tiles${wide ? ' wide' : ''} n${card.items.length}` }, tiles),

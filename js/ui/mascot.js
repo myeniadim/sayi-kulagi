@@ -14,9 +14,9 @@ const PAWS = {
   up: '<g stroke="#f3a63b" stroke-width="9" stroke-linecap="round"><path d="M39 100L25 86"/><path d="M81 100L95 86"/></g>',
   cheek: '<g stroke="#f3a63b" stroke-width="9" stroke-linecap="round"><path d="M39 104L28 93"/><path d="M80 105L84 90"/></g>',
 };
-const MOODS = { hi: ['open', 'small', 'up'], happy: ['smile', 'big', 'down'], kind: ['open', 'small', 'cheek'], party: ['smile', 'big', 'up'] };
+const MOODS = { hear: ['open', 'small', 'down'], hi: ['open', 'small', 'up'], happy: ['smile', 'big', 'down'], kind: ['open', 'small', 'cheek'], party: ['smile', 'big', 'up'] };
 
-/** mood: 'hi' | 'happy' | 'kind' (after a mistake) | 'party'. Decoration only: hidden from screen readers. */
+/** mood: 'hear' (ears move while a number plays, see app.css) | 'hi' | 'happy' | 'kind' (after a mistake) | 'party'. Decoration only: hidden from screen readers. */
 export function mascot(mood, cls = '') {
   const [eyes, mouth, paws] = MOODS[mood];
   return h('span', { class: `mascot ${mood} ${cls}`, 'aria-hidden': 'true', html: `<svg viewBox="0 0 120 120">

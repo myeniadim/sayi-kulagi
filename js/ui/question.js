@@ -127,7 +127,7 @@ export function questionScreen(o) {
   const screen = h('main', { class: `screen question q-${q.type}`, 'data-type': q.type },
     topBar({ index: o.index, total: o.total, part: o.part, onExit: () => { stop(); o.exit(); } }),
     h('div', { class: 'stage' },
-      h('div', { class: 'listen' }, h('div', { class: 'plays' }, playBtn, slowBtn), left, hintEl),
+      h('div', { class: 'listen' }, h('div', { class: 'plays' }, playBtn, slowBtn, mascot('hear', 'beside')), left, hintEl),
       input.answer),
     h('div', { class: 'side' }, input.pad, go));
 

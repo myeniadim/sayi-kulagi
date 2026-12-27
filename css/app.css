@@ -360,6 +360,15 @@ button:disabled { cursor: default; }
 /* On Home he sits on the big button, in the empty middle of the title row. */
 .perch { position: relative; display: grid; }
 .perch .mascot.peek { width: 64px; height: 64px; right: 3.6rem; }
+/* In a lesson he listens too: opposite the slow button, and next to the title of a card. */
+.mascot.beside { position: absolute; right: calc(100% + 1.1rem); bottom: -.2rem; width: 4.6rem; height: 4.6rem; }
+.answered .mascot.beside { visibility: hidden; } /* the one on the sheet takes over */
+.cardhead { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.mascot.small { width: 3.4rem; height: 3.4rem; flex: none; }
+.playbtn.on ~ .mascot .m-ear, .card:has(.tile.on) .mascot .m-ear { animation: perk 620ms ease-in-out infinite alternate; }
+.playbtn.on ~ .mascot .m-ear.r, .card:has(.tile.on) .mascot .m-ear.r { animation-name: perk-r; }
+@keyframes perk { from { transform: rotate(4deg); } to { transform: rotate(16deg) scale(1.08); } }
+@keyframes perk-r { from { transform: rotate(-4deg); } to { transform: rotate(-16deg) scale(1.08); } }
 .run { font-weight: 800; color: var(--good); }
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
 .confetti i { position: absolute; top: -18px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2s cubic-bezier(.3,.1,.6,1) both; }
