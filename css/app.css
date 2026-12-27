@@ -301,6 +301,13 @@ button:disabled { cursor: default; }
   .sheet { left: 50%; border-radius: 1.4rem 0 0 0; padding-top: 1.5rem; }
   .question { max-width: none; padding-left: max(2rem, calc(50vw - 28rem)); padding-right: max(2rem, calc(50vw - 28rem)); }
 }
+/* Feedback takes the place of the answers instead of sitting in the corner. */
+@media (orientation: landscape) and (min-width: 600px) and (min-height: 501px) {
+  .sheet {
+    left: calc(50% + .6rem); right: max(1.2rem, calc(50vw - 28rem)); top: 3.6rem; bottom: .8rem;
+    height: fit-content; margin: auto 0; padding: 1.5rem; border-radius: 1.4rem;
+  }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   :root { font-size: 15px; --key: 48px; --gap: .4rem; }
   .question { padding-top: 0; padding-bottom: max(.4rem, env(safe-area-inset-bottom)); }
